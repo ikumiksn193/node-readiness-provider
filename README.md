@@ -1,0 +1,249 @@
+# node-readiness-provider
+
+Declarative **node readiness signals** for Kubernetes. A `NodeReadinessCheck`
+says what must be true on a node (a CSI driver registered with the kubelet, a
+DaemonSet pod Ready) and the controller writes the answer to
+`node.status.conditions`. A taint manager such as the Kubernetes
+[node-readiness-controller](https://github.com/kubernetes-sigs/node-readiness-controller)
+(KEP-5233) then gates scheduling on that condition. On clusters without it,
+`removeTaint` lets this controller remove a startup taint itself.
+
+## Why
+
+When a node joins, kubelet marks it `Ready` as soon as the container runtime and
+network are up. It does not wait for the CSI drivers, monitoring agents or
+security daemons your workloads need, so pods are scheduled into a window where:
+
+- a pod mounting a `SecretProviderClass` volume fails with
+  `driver name secrets-store.csi.k8s.io not found in the list of registered CSI drivers`
+  and sits in `ContainerCreating` back-off until the driver registers;
+- a Deployment starts before the monitoring DaemonSet is Ready and the first
+  minutes of the workload are not observed.
+
+The usual answer is a *startup taint* (`--register-with-taints`, Karpenter
+`startupTaints`) that somebody removes later. Today that "somebody" is either a
+per-driver goroutine inside each CSI driver (EBS, EFS, FSx ... each with its own
+copy and its own bugs) or a controller each platform team writes itself.
+node-readiness-controller consumes conditions but ships no source for these two
+signals; this project is that source.
+
+## API
+
+```yaml
+apiVersion: readiness.ikumiksn193.github.io/v1alpha1
+kind: NodeReadinessCheck
+metadata:
+  name: secrets-store-csi-registered
+spec:
+  conditionType: readiness.ikumiksn193.github.io/SecretsStoreCSIReady
+  csiDriver:
+    name: secrets-store.csi.k8s.io        # must appear in CSINode.spec.drivers
+  nodeSelector:                           # optional, defaults to all nodes
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist
+  removeTaint:                            # optional standalone mode
+    key: readiness.ikumiksn193.github.io/secrets-store-not-ready
+    effect: NoSchedule
+```
+
+Exactly one of `csiDriver` or `daemonSet` is required.
+
+| Check | Satisfied when | Reasons written to the Node condition |
+| --- | --- | --- |
+| `csiDriver.name` | the driver is listed in `CSINode.spec.drivers` for the node | `CSIDriverRegistered`, `CSIDriverNotRegistered` |
+| `daemonSet.{namespace,name}` | a non-terminating pod owned by the DaemonSet is `Ready` on the node | `DaemonSetPodReady`, `DaemonSetPodNotReady`, `DaemonSetPodNotFound`, `DaemonSetNotFound`, `DaemonSetNotTargetingNode` |
+
+Nodes the DaemonSet does not target (its `nodeSelector` / required node affinity
+does not match) are reported `True` with reason `DaemonSetNotTargetingNode`, so
+a GPU-only agent does not block CPU nodes. Tolerations are deliberately not
+considered: a DaemonSet that does not tolerate your startup taint is a
+misconfiguration the condition should surface.
+
+`conditionType` must be `prefix/Name` with a DNS-subdomain prefix you own;
+`*.kubernetes.io` and `*.k8s.io` prefixes are rejected by CRD validation.
+
+### Pairing with node-readiness-controller
+
+```yaml
+apiVersion: readiness.node.x-k8s.io/v1alpha1
+kind: NodeReadinessRule
+metadata:
+  name: secrets-store-csi
+spec:
+  conditions:
+    - type: readiness.ikumiksn193.github.io/SecretsStoreCSIReady
+      requiredStatus: "True"
+  taint:
+    key: readiness.k8s.io/secrets-store-csi
+    effect: NoSchedule
+  enforcementMode: bootstrap-only
+  nodeSelector:
+    matchLabels: {}
+```
+
+Leave `removeTaint` unset in the `NodeReadinessCheck`; NRC owns the taint.
+
+### Standalone mode
+
+With `removeTaint` set, the controller removes that taint from the node once the
+check is satisfied. The patch is a JSON patch with a `test` operation on the
+current taint list, so a concurrent change (for example Karpenter re-adding a
+startup taint during initialization) fails the patch and the reconcile retries
+with fresh state. The controller never adds the taint back.
+
+## How it works
+
+- One reconciler keyed by **Node**. It evaluates every `NodeReadinessCheck`
+  whose `nodeSelector` matches, reads `CSINode/<node>` and the DaemonSet pods on
+  the node, and writes all resulting conditions in a single strategic-merge
+  patch to `nodes/status`.
+- A condition is rewritten only when its status, reason or message changed, or
+  when `lastHeartbeatTime` is older than `--heartbeat-period` (default 5m), to
+  keep node status writes low on large clusters.
+- Watches on `CSINode`, DaemonSet-owned `Pods` (readiness/phase changes only),
+  `DaemonSets` and `NodeReadinessChecks` fan events back to the affected nodes.
+  Node status heartbeats from kubelet are filtered out.
+- A second reconciler maintains `NodeReadinessCheck.status`
+  (`matchingNodes`, `satisfiedNodes`, `unsatisfiedNodes`, `Accepted` condition).
+
+```
+$ kubectl get nrcheck
+NAME                            CONDITION                                                NODES   SATISFIED   AGE
+secrets-store-csi-registered    readiness.ikumiksn193.github.io/SecretsStoreCSIReady    12      12          3h
+```
+
+## Status
+
+Early (v1alpha1). Tested with envtest against Kubernetes 1.37 and on kind.
+Not yet: Helm chart, metrics, scale testing.
+
+## Getting Started
+
+### Prerequisites
+- go version v1.24.6+
+- docker version 17.03+.
+- kubectl version v1.11.3+.
+- Access to a Kubernetes v1.11.3+ cluster.
+
+### To Deploy on the cluster
+**Build and push your image to the location specified by `IMG`:**
+
+```sh
+make docker-build docker-push IMG=<some-registry>/node-readiness-provider:tag
+```
+
+**NOTE:** This image ought to be published in the personal registry you specified.
+And it is required to have access to pull the image from the working environment.
+Make sure you have the proper permission to the registry if the above commands don’t work.
+
+**Install the CRDs into the cluster:**
+
+```sh
+make install
+```
+
+**Deploy the Manager to the cluster with the image specified by `IMG`:**
+
+```sh
+make deploy IMG=<some-registry>/node-readiness-provider:tag
+```
+
+> **NOTE**: If you encounter RBAC errors, you may need to grant yourself cluster-admin
+privileges or be logged in as admin.
+
+**Create instances of your solution**
+You can apply the samples (examples) from the config/sample:
+
+```sh
+kubectl apply -k config/samples/
+```
+
+>**NOTE**: Ensure that the samples has default values to test it out.
+
+### To Uninstall
+**Delete the instances (CRs) from the cluster:**
+
+```sh
+kubectl delete -k config/samples/
+```
+
+**Delete the APIs(CRDs) from the cluster:**
+
+```sh
+make uninstall
+```
+
+**UnDeploy the controller from the cluster:**
+
+```sh
+make undeploy
+```
+
+## Project Distribution
+
+Following the options to release and provide this solution to the users.
+
+### By providing a bundle with all YAML files
+
+1. Build the installer for the image built and published in the registry:
+
+```sh
+make build-installer IMG=<some-registry>/node-readiness-provider:tag
+```
+
+**NOTE:** The makefile target mentioned above generates an 'install.yaml'
+file in the dist directory. This file contains all the resources built
+with Kustomize, which are necessary to install this project without its
+dependencies.
+
+2. Using the installer
+
+Users can just run 'kubectl apply -f <URL for YAML BUNDLE>' to install
+the project, i.e.:
+
+```sh
+kubectl apply -f https://raw.githubusercontent.com/<org>/node-readiness-provider/<tag or branch>/dist/install.yaml
+```
+
+### By providing a Helm Chart
+
+1. Build the chart using the optional helm plugin
+
+```sh
+kubebuilder edit --plugins=helm/v2-alpha
+```
+
+2. See that a chart was generated under 'dist/chart', and users
+can obtain this solution from there.
+
+**NOTE:** If you change the project, you need to update the Helm Chart
+using the same command above to sync the latest changes. Furthermore,
+if you create webhooks, you need to use the above command with
+the '--force' flag and manually ensure that any custom configuration
+previously added to 'dist/chart/values.yaml' or 'dist/chart/manager/manager.yaml'
+is manually re-applied afterwards.
+
+## Contributing
+// TODO(user): Add detailed information on how you would like others to contribute to this project
+
+**NOTE:** Run `make help` for more information on all potential `make` targets
+
+More information can be found via the [Kubebuilder Documentation](https://book.kubebuilder.io/introduction.html)
+
+## License
+
+Copyright 2026 Ikumi Oku.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+

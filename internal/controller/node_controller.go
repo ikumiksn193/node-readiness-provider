@@ -1,0 +1,410 @@
+/*
+Copyright 2026 Ikumi Oku.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package controller
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/types"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
+	"sigs.k8s.io/controller-runtime/pkg/handler"
+	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+	"sigs.k8s.io/controller-runtime/pkg/recorder"
+
+	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
+	"github.com/ikumiksn193/node-readiness-provider/internal/readiness"
+)
+
+// PodNodeNameIndex is the field index key for pods by spec.nodeName.
+const PodNodeNameIndex = "spec.nodeName"
+
+// DefaultHeartbeatPeriod bounds how long a Node condition may go without a
+// write when nothing changed. Mirrors the node-readiness-controller reporter.
+const DefaultHeartbeatPeriod = 5 * time.Minute
+
+// NodeReconciler evaluates every NodeReadinessCheck against one Node and
+// writes the resulting conditions to node.status.conditions.
+type NodeReconciler struct {
+	client.Client
+	Recorder        recorder.EventRecorder
+	HeartbeatPeriod time.Duration
+	// Now is injectable for tests.
+	Now func() metav1.Time
+}
+
+// +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch;patch
+// +kubebuilder:rbac:groups="",resources=nodes/status,verbs=patch
+// +kubebuilder:rbac:groups="",resources=pods,verbs=get;list;watch
+// +kubebuilder:rbac:groups="",resources=events,verbs=create;patch
+// +kubebuilder:rbac:groups=storage.k8s.io,resources=csinodes,verbs=get;list;watch
+// +kubebuilder:rbac:groups=apps,resources=daemonsets,verbs=get;list;watch
+// +kubebuilder:rbac:groups=readiness.ikumiksn193.github.io,resources=nodereadinesschecks,verbs=get;list;watch
+
+// Reconcile evaluates all checks for the node named in req.
+func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	log := logf.FromContext(ctx)
+
+	node := &corev1.Node{}
+	if err := r.Get(ctx, req.NamespacedName, node); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	checks := &readinessv1alpha1.NodeReadinessCheckList{}
+	if err := r.List(ctx, checks); err != nil {
+		return ctrl.Result{}, fmt.Errorf("listing NodeReadinessChecks: %w", err)
+	}
+
+	var (
+		csiNode      *storagev1.CSINode
+		csiLoaded    bool
+		podsOnNode   []corev1.Pod
+		podsLoaded   bool
+		desired      []corev1.NodeCondition
+		taintsToDrop []readinessv1alpha1.TaintReference
+	)
+
+	for i := range checks.Items {
+		check := &checks.Items[i]
+		selected, err := nodeMatchesSelector(node, check.Spec.NodeSelector)
+		if err != nil {
+			log.Error(err, "invalid nodeSelector", "check", check.Name)
+			continue
+		}
+		if !selected {
+			continue
+		}
+
+		var res readiness.Result
+		switch {
+		case check.Spec.CSIDriver != nil:
+			if !csiLoaded {
+				csiNode, err = r.getCSINode(ctx, node.Name)
+				if err != nil {
+					return ctrl.Result{}, err
+				}
+				csiLoaded = true
+			}
+			res = readiness.EvaluateCSIDriver(csiNode, check.Spec.CSIDriver.Name)
+		case check.Spec.DaemonSet != nil:
+			if !podsLoaded {
+				podsOnNode, err = r.listPodsOnNode(ctx, node.Name)
+				if err != nil {
+					return ctrl.Result{}, err
+				}
+				podsLoaded = true
+			}
+			ds, err := r.getDaemonSet(ctx, check.Spec.DaemonSet.Namespace, check.Spec.DaemonSet.Name)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			res = readiness.EvaluateDaemonSet(ds, node, podsOnNode)
+		default:
+			// Rejected by CRD validation; skip defensively.
+			continue
+		}
+
+		desired = append(desired, corev1.NodeCondition{
+			Type:    corev1.NodeConditionType(check.Spec.ConditionType),
+			Status:  res.Status,
+			Reason:  res.Reason,
+			Message: res.Message,
+		})
+		if check.Spec.RemoveTaint != nil && res.Satisfied() {
+			taintsToDrop = append(taintsToDrop, *check.Spec.RemoveTaint)
+		}
+	}
+
+	if err := r.patchConditions(ctx, node, desired); err != nil {
+		return ctrl.Result{}, err
+	}
+	if err := r.removeTaints(ctx, node, taintsToDrop); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Requeue so heartbeats are refreshed even when no event arrives.
+	return ctrl.Result{RequeueAfter: r.heartbeat()}, nil
+}
+
+func (r *NodeReconciler) heartbeat() time.Duration {
+	if r.HeartbeatPeriod > 0 {
+		return r.HeartbeatPeriod
+	}
+	return DefaultHeartbeatPeriod
+}
+
+func (r *NodeReconciler) now() metav1.Time {
+	if r.Now != nil {
+		return r.Now()
+	}
+	return metav1.Now()
+}
+
+func (r *NodeReconciler) getCSINode(ctx context.Context, name string) (*storagev1.CSINode, error) {
+	csiNode := &storagev1.CSINode{}
+	if err := r.Get(ctx, types.NamespacedName{Name: name}, csiNode); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("getting CSINode %s: %w", name, err)
+	}
+	return csiNode, nil
+}
+
+func (r *NodeReconciler) getDaemonSet(ctx context.Context, namespace, name string) (*appsv1.DaemonSet, error) {
+	ds := &appsv1.DaemonSet{}
+	if err := r.Get(ctx, types.NamespacedName{Namespace: namespace, Name: name}, ds); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("getting DaemonSet %s/%s: %w", namespace, name, err)
+	}
+	return ds, nil
+}
+
+func (r *NodeReconciler) listPodsOnNode(ctx context.Context, nodeName string) ([]corev1.Pod, error) {
+	pods := &corev1.PodList{}
+	if err := r.List(ctx, pods, client.MatchingFields{PodNodeNameIndex: nodeName}); err != nil {
+		return nil, fmt.Errorf("listing pods on node %s: %w", nodeName, err)
+	}
+	return pods.Items, nil
+}
+
+// patchConditions writes the desired conditions to node.status with a single
+// strategic-merge patch. A condition is written only when its status, reason
+// or message changed, or when its last heartbeat is older than the heartbeat
+// period, to keep node status writes low on large clusters.
+func (r *NodeReconciler) patchConditions(ctx context.Context, node *corev1.Node, desired []corev1.NodeCondition) error {
+	log := logf.FromContext(ctx)
+	now := r.now()
+	toWrite := make([]corev1.NodeCondition, 0, len(desired))
+
+	for _, d := range desired {
+		cur := findNodeCondition(node.Status.Conditions, d.Type)
+		d.LastHeartbeatTime = now
+		switch {
+		case cur == nil:
+			d.LastTransitionTime = now
+		case cur.Status != d.Status:
+			d.LastTransitionTime = now
+			log.Info("node condition transition", "node", node.Name, "type", d.Type, "from", cur.Status, "to", d.Status, "reason", d.Reason)
+			if r.Recorder != nil {
+				r.Recorder.Eventf(node, nil, corev1.EventTypeNormal, "ReadinessConditionChanged", "Evaluate", "%s=%s (%s): %s", d.Type, d.Status, d.Reason, d.Message)
+			}
+		case cur.Reason != d.Reason || cur.Message != d.Message:
+			d.LastTransitionTime = cur.LastTransitionTime
+		case now.Sub(cur.LastHeartbeatTime.Time) >= r.heartbeat():
+			d.LastTransitionTime = cur.LastTransitionTime
+		default:
+			continue // unchanged and heartbeat fresh
+		}
+		toWrite = append(toWrite, d)
+	}
+	if len(toWrite) == 0 {
+		return nil
+	}
+
+	patch := map[string]any{
+		"status": map[string]any{
+			"conditions": toWrite,
+		},
+	}
+	data, err := json.Marshal(patch)
+	if err != nil {
+		return err
+	}
+	if err := r.Status().Patch(ctx, node, client.RawPatch(types.StrategicMergePatchType, data)); err != nil {
+		return fmt.Errorf("patching conditions on node %s: %w", node.Name, err)
+	}
+	return nil
+}
+
+// removeTaints removes the given taints from node.spec.taints with a JSON
+// patch that first tests the current taint list, so a concurrent change by
+// another controller (e.g. Karpenter re-adding a startup taint) makes the
+// patch fail and the reconcile retry with fresh state.
+func (r *NodeReconciler) removeTaints(ctx context.Context, node *corev1.Node, refs []readinessv1alpha1.TaintReference) error {
+	if len(refs) == 0 {
+		return nil
+	}
+	var kept []corev1.Taint
+	removed := 0
+	for _, t := range node.Spec.Taints {
+		drop := false
+		for _, ref := range refs {
+			if t.Key == ref.Key && t.Effect == ref.Effect {
+				drop = true
+				break
+			}
+		}
+		if drop {
+			removed++
+			continue
+		}
+		kept = append(kept, t)
+	}
+	if removed == 0 {
+		return nil
+	}
+	if kept == nil {
+		kept = []corev1.Taint{}
+	}
+	ops := []map[string]any{
+		{"op": "test", "path": "/spec/taints", "value": node.Spec.Taints},
+		{"op": "replace", "path": "/spec/taints", "value": kept},
+	}
+	data, err := json.Marshal(ops)
+	if err != nil {
+		return err
+	}
+	if err := r.Patch(ctx, node, client.RawPatch(types.JSONPatchType, data)); err != nil {
+		return fmt.Errorf("removing taints from node %s: %w", node.Name, err)
+	}
+	logf.FromContext(ctx).Info("removed startup taint(s)", "node", node.Name, "count", removed)
+	if r.Recorder != nil {
+		r.Recorder.Eventf(node, nil, corev1.EventTypeNormal, "StartupTaintRemoved", "RemoveTaint", "removed %d readiness taint(s) after checks were satisfied", removed)
+	}
+	return nil
+}
+
+func findNodeCondition(conds []corev1.NodeCondition, t corev1.NodeConditionType) *corev1.NodeCondition {
+	for i := range conds {
+		if conds[i].Type == t {
+			return &conds[i]
+		}
+	}
+	return nil
+}
+
+func nodeMatchesSelector(node *corev1.Node, sel *metav1.LabelSelector) (bool, error) {
+	if sel == nil {
+		return true, nil
+	}
+	s, err := metav1.LabelSelectorAsSelector(sel)
+	if err != nil {
+		return false, err
+	}
+	return s.Matches(labels.Set(node.Labels)), nil
+}
+
+// SetupWithManager wires the reconciler to Node events plus the secondary
+// resources that change a node's readiness.
+func (r *NodeReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	if err := mgr.GetFieldIndexer().IndexField(context.Background(), &corev1.Pod{}, PodNodeNameIndex,
+		func(o client.Object) []string {
+			p := o.(*corev1.Pod)
+			if p.Spec.NodeName == "" {
+				return nil
+			}
+			return []string{p.Spec.NodeName}
+		}); err != nil {
+		return err
+	}
+
+	allNodes := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, _ client.Object) []reconcile.Request {
+		nodes := &corev1.NodeList{}
+		if err := mgr.GetClient().List(ctx, nodes); err != nil {
+			logf.FromContext(ctx).Error(err, "listing nodes for fan-out")
+			return nil
+		}
+		reqs := make([]reconcile.Request, 0, len(nodes.Items))
+		for _, n := range nodes.Items {
+			reqs = append(reqs, reconcile.Request{NamespacedName: types.NamespacedName{Name: n.Name}})
+		}
+		return reqs
+	})
+
+	return ctrl.NewControllerManagedBy(mgr).
+		Named("node").
+		For(&corev1.Node{}, builder.WithPredicates(nodeSpecOrLabelsChanged())).
+		Watches(&storagev1.CSINode{}, handler.EnqueueRequestsFromMapFunc(
+			func(_ context.Context, o client.Object) []reconcile.Request {
+				return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: o.GetName()}}}
+			})).
+		Watches(&corev1.Pod{}, handler.EnqueueRequestsFromMapFunc(
+			func(_ context.Context, o client.Object) []reconcile.Request {
+				p := o.(*corev1.Pod)
+				if p.Spec.NodeName == "" || metav1.GetControllerOf(p) == nil || metav1.GetControllerOf(p).Kind != "DaemonSet" {
+					return nil
+				}
+				return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: p.Spec.NodeName}}}
+			}), builder.WithPredicates(podReadinessChanged())).
+		Watches(&appsv1.DaemonSet{}, allNodes, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Watches(&readinessv1alpha1.NodeReadinessCheck{}, allNodes, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Complete(r)
+}
+
+// nodeSpecOrLabelsChanged ignores the frequent node status heartbeats; our
+// own condition writes and kubelet heartbeats would otherwise re-trigger
+// every node several times a minute.
+func nodeSpecOrLabelsChanged() predicate.Funcs {
+	return predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldN, ok1 := e.ObjectOld.(*corev1.Node)
+			newN, ok2 := e.ObjectNew.(*corev1.Node)
+			if !ok1 || !ok2 {
+				return true
+			}
+			return oldN.Generation != newN.Generation ||
+				!labels.Equals(oldN.Labels, newN.Labels) ||
+				!taintsEqual(oldN.Spec.Taints, newN.Spec.Taints)
+		},
+	}
+}
+
+// podReadinessChanged passes pod updates only when readiness, phase or
+// deletion state changed.
+func podReadinessChanged() predicate.Funcs {
+	return predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldP, ok1 := e.ObjectOld.(*corev1.Pod)
+			newP, ok2 := e.ObjectNew.(*corev1.Pod)
+			if !ok1 || !ok2 {
+				return true
+			}
+			return readiness.IsPodReady(oldP) != readiness.IsPodReady(newP) ||
+				oldP.Status.Phase != newP.Status.Phase ||
+				(oldP.DeletionTimestamp == nil) != (newP.DeletionTimestamp == nil) ||
+				oldP.Spec.NodeName != newP.Spec.NodeName
+		},
+	}
+}
+
+func taintsEqual(a, b []corev1.Taint) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].Key != b[i].Key || a[i].Effect != b[i].Effect || a[i].Value != b[i].Value {
+			return false
+		}
+	}
+	return true
+}
