@@ -29,6 +29,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/util/workqueue"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -370,6 +371,103 @@ func nodeMatchesSelector(node *corev1.Node, sel *metav1.LabelSelector) (bool, er
 	return s.Matches(labels.Set(node.Labels)), nil
 }
 
+func (r *NodeReconciler) requestsForSelector(ctx context.Context, selector *metav1.LabelSelector) []reconcile.Request {
+	nodes := &corev1.NodeList{}
+	var listOpts []client.ListOption
+	if selector != nil {
+		sel, err := metav1.LabelSelectorAsSelector(selector)
+		if err != nil {
+			logf.FromContext(ctx).Error(err, "invalid nodeSelector while mapping event")
+			return nil
+		}
+		listOpts = append(listOpts, client.MatchingLabelsSelector{Selector: sel})
+	}
+	if err := r.List(ctx, nodes, listOpts...); err != nil {
+		logf.FromContext(ctx).Error(err, "listing nodes while mapping event")
+		return nil
+	}
+	requests := make([]reconcile.Request, 0, len(nodes.Items))
+	for i := range nodes.Items {
+		requests = append(requests, reconcile.Request{
+			NamespacedName: types.NamespacedName{Name: nodes.Items[i].Name},
+		})
+	}
+	return requests
+}
+
+func (r *NodeReconciler) requestsForCheck(ctx context.Context, object client.Object) []reconcile.Request {
+	check, ok := object.(*readinessv1alpha1.NodeReadinessCheck)
+	if !ok {
+		return nil
+	}
+	return r.requestsForSelector(ctx, check.Spec.NodeSelector)
+}
+
+func (r *NodeReconciler) requestsForDaemonSet(ctx context.Context, object client.Object) []reconcile.Request {
+	ds, ok := object.(*appsv1.DaemonSet)
+	if !ok {
+		return nil
+	}
+	checks := &readinessv1alpha1.NodeReadinessCheckList{}
+	if err := r.List(ctx, checks); err != nil {
+		logf.FromContext(ctx).Error(err, "listing NodeReadinessChecks while mapping DaemonSet", "daemonSet", client.ObjectKeyFromObject(ds))
+		return nil
+	}
+	unique := make(map[reconcile.Request]struct{})
+	for i := range checks.Items {
+		check := &checks.Items[i]
+		if !check.DeletionTimestamp.IsZero() || check.Spec.DaemonSet == nil {
+			continue
+		}
+		if check.Spec.DaemonSet.Namespace != ds.Namespace || check.Spec.DaemonSet.Name != ds.Name {
+			continue
+		}
+		for _, request := range r.requestsForSelector(ctx, check.Spec.NodeSelector) {
+			unique[request] = struct{}{}
+		}
+	}
+	requests := make([]reconcile.Request, 0, len(unique))
+	for request := range unique {
+		requests = append(requests, request)
+	}
+	return requests
+}
+
+func enqueueUniqueRequests(
+	queue workqueue.TypedRateLimitingInterface[reconcile.Request],
+	requestGroups ...[]reconcile.Request,
+) {
+	unique := make(map[reconcile.Request]struct{})
+	for _, requests := range requestGroups {
+		for _, request := range requests {
+			unique[request] = struct{}{}
+		}
+	}
+	for request := range unique {
+		queue.Add(request)
+	}
+}
+
+func (r *NodeReconciler) checkEventHandler() handler.EventHandler {
+	return handler.Funcs{
+		CreateFunc: func(ctx context.Context, e event.CreateEvent, queue workqueue.TypedRateLimitingInterface[reconcile.Request]) {
+			enqueueUniqueRequests(queue, r.requestsForCheck(ctx, e.Object))
+		},
+		UpdateFunc: func(ctx context.Context, e event.UpdateEvent, queue workqueue.TypedRateLimitingInterface[reconcile.Request]) {
+			enqueueUniqueRequests(queue,
+				r.requestsForCheck(ctx, e.ObjectOld),
+				r.requestsForCheck(ctx, e.ObjectNew),
+			)
+		},
+		DeleteFunc: func(ctx context.Context, e event.DeleteEvent, queue workqueue.TypedRateLimitingInterface[reconcile.Request]) {
+			enqueueUniqueRequests(queue, r.requestsForCheck(ctx, e.Object))
+		},
+		GenericFunc: func(ctx context.Context, e event.GenericEvent, queue workqueue.TypedRateLimitingInterface[reconcile.Request]) {
+			enqueueUniqueRequests(queue, r.requestsForCheck(ctx, e.Object))
+		},
+	}
+}
+
 // SetupWithManager wires the reconciler to Node events plus the secondary
 // resources that change a node's readiness.
 func (r *NodeReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -383,20 +481,6 @@ func (r *NodeReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}); err != nil {
 		return err
 	}
-
-	allNodes := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, _ client.Object) []reconcile.Request {
-		nodes := &corev1.NodeList{}
-		if err := mgr.GetClient().List(ctx, nodes); err != nil {
-			logf.FromContext(ctx).Error(err, "listing nodes for fan-out")
-			return nil
-		}
-		reqs := make([]reconcile.Request, 0, len(nodes.Items))
-		for _, n := range nodes.Items {
-			reqs = append(reqs, reconcile.Request{NamespacedName: types.NamespacedName{Name: n.Name}})
-		}
-		return reqs
-	})
-
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("node").
 		For(&corev1.Node{}, builder.WithPredicates(nodeSpecOrLabelsChanged())).
@@ -412,8 +496,8 @@ func (r *NodeReconciler) SetupWithManager(mgr ctrl.Manager) error {
 				}
 				return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: p.Spec.NodeName}}}
 			}), builder.WithPredicates(podReadinessChanged())).
-		Watches(&appsv1.DaemonSet{}, allNodes, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
-		Watches(&readinessv1alpha1.NodeReadinessCheck{}, allNodes, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Watches(&appsv1.DaemonSet{}, handler.EnqueueRequestsFromMapFunc(r.requestsForDaemonSet), builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Watches(&readinessv1alpha1.NodeReadinessCheck{}, r.checkEventHandler(), builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Complete(r)
 }
 

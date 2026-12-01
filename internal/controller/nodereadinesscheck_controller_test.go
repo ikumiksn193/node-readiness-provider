@@ -41,14 +41,19 @@ import (
 )
 
 const (
-	testCondCSI    = "readiness.example.com/EBSCSIReady"
-	testCondDS     = "readiness.example.com/AgentReady"
-	startTaint     = "readiness.example.com/not-ready"
-	testNodeLabel  = "test-node"
-	testGroupLabel = "grp"
-	ebsDriver      = "ebs.csi.aws.com"
-	agentApp       = "agent"
-	appLabel       = "app"
+	testCondCSI        = "readiness.example.com/EBSCSIReady"
+	testCondDS         = "readiness.example.com/AgentReady"
+	startTaint         = "readiness.example.com/not-ready"
+	testNodeLabel      = "test-node"
+	testGroupLabel     = "grp"
+	ebsDriver          = "ebs.csi.aws.com"
+	agentApp           = "agent"
+	appLabel           = "app"
+	defaultNamespace   = "default"
+	selectedLabel      = "selected"
+	otherLabel         = "other"
+	fanoutGroupLabel   = "fanout-group"
+	dsFanoutGroupLabel = "ds-fanout-group"
 )
 
 var seq int
@@ -75,6 +80,14 @@ func taintKeys(n *corev1.Node) []string {
 		keys = append(keys, t.Key)
 	}
 	return keys
+}
+
+func requestNames(requests []reconcile.Request) []string {
+	names := make([]string, 0, len(requests))
+	for _, request := range requests {
+		names = append(names, request.Name)
+	}
+	return names
 }
 
 func createNode(name string, taints ...corev1.Taint) {
@@ -225,7 +238,7 @@ var _ = Describe("NodeReconciler", func() {
 			nodeName := uniq("ds-node")
 			createNode(nodeName)
 			ds := &appsv1.DaemonSet{
-				ObjectMeta: metav1.ObjectMeta{Namespace: "default", Name: uniq("agent")},
+				ObjectMeta: metav1.ObjectMeta{Namespace: defaultNamespace, Name: uniq("agent")},
 				Spec: appsv1.DaemonSetSpec{
 					Selector: &metav1.LabelSelector{MatchLabels: map[string]string{appLabel: agentApp}},
 					Template: corev1.PodTemplateSpec{
@@ -271,6 +284,68 @@ var _ = Describe("NodeReconciler", func() {
 			c := getNodeCondition(nodeName, testCondDS)
 			Expect(c.Status).To(Equal(corev1.ConditionTrue))
 			Expect(c.Reason).To(Equal(readinessv1alpha1.ReasonDaemonSetPodReady))
+		})
+	})
+
+	Context("event fan-out", func() {
+		It("enqueues only nodes selected by a NodeReadinessCheck", func() {
+			selectedA := uniq("fanout-selected-a")
+			selectedB := uniq("fanout-selected-b")
+			other := uniq("fanout-other")
+			for _, node := range []*corev1.Node{
+				{ObjectMeta: metav1.ObjectMeta{Name: selectedA, Labels: map[string]string{fanoutGroupLabel: selectedLabel}}},
+				{ObjectMeta: metav1.ObjectMeta{Name: selectedB, Labels: map[string]string{fanoutGroupLabel: selectedLabel}}},
+				{ObjectMeta: metav1.ObjectMeta{Name: other, Labels: map[string]string{fanoutGroupLabel: otherLabel}}},
+			} {
+				Expect(k8sClient.Create(ctx, node)).To(Succeed())
+			}
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					NodeSelector: &metav1.LabelSelector{MatchLabels: map[string]string{fanoutGroupLabel: selectedLabel}},
+				},
+			}
+
+			requests := r.requestsForCheck(ctx, check)
+			Expect(requestNames(requests)).To(ConsistOf(selectedA, selectedB))
+		})
+
+		It("enqueues only selected nodes for checks that reference a changed DaemonSet", func() {
+			selectedA := uniq("ds-fanout-selected-a")
+			selectedB := uniq("ds-fanout-selected-b")
+			other := uniq("ds-fanout-other")
+			for _, node := range []*corev1.Node{
+				{ObjectMeta: metav1.ObjectMeta{Name: selectedA, Labels: map[string]string{dsFanoutGroupLabel: selectedLabel, "overlap": "yes"}}},
+				{ObjectMeta: metav1.ObjectMeta{Name: selectedB, Labels: map[string]string{dsFanoutGroupLabel: selectedLabel}}},
+				{ObjectMeta: metav1.ObjectMeta{Name: other, Labels: map[string]string{dsFanoutGroupLabel: otherLabel}}},
+			} {
+				Expect(k8sClient.Create(ctx, node)).To(Succeed())
+			}
+			ds := &appsv1.DaemonSet{ObjectMeta: metav1.ObjectMeta{Namespace: defaultNamespace, Name: uniq("fanout-agent")}}
+			for _, selector := range []*metav1.LabelSelector{
+				{MatchLabels: map[string]string{dsFanoutGroupLabel: selectedLabel}},
+				{MatchLabels: map[string]string{"overlap": "yes"}},
+			} {
+				check := &readinessv1alpha1.NodeReadinessCheck{
+					ObjectMeta: metav1.ObjectMeta{Name: uniq("ds-fanout-check")},
+					Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+						ConditionType: fmt.Sprintf("readiness.example.com/Fanout%d", seq),
+						DaemonSet:     &readinessv1alpha1.DaemonSetCheck{Namespace: ds.Namespace, Name: ds.Name},
+						NodeSelector:  selector,
+					},
+				}
+				Expect(k8sClient.Create(ctx, check)).To(Succeed())
+			}
+			unrelated := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("unrelated-fanout-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: "readiness.example.com/UnrelatedFanout",
+					DaemonSet:     &readinessv1alpha1.DaemonSetCheck{Namespace: defaultNamespace, Name: "different-agent"},
+				},
+			}
+			Expect(k8sClient.Create(ctx, unrelated)).To(Succeed())
+
+			requests := r.requestsForDaemonSet(ctx, ds)
+			Expect(requestNames(requests)).To(ConsistOf(selectedA, selectedB), "overlapping selectors must not enqueue a node twice")
 		})
 	})
 
@@ -431,7 +506,7 @@ var _ = Describe("NodeReadinessCheckReconciler", func() {
 			ObjectMeta: metav1.ObjectMeta{Name: uniq("sum-check")},
 			Spec: readinessv1alpha1.NodeReadinessCheckSpec{
 				ConditionType: testCondDS,
-				DaemonSet:     &readinessv1alpha1.DaemonSetCheck{Namespace: "default", Name: "does-not-exist"},
+				DaemonSet:     &readinessv1alpha1.DaemonSetCheck{Namespace: defaultNamespace, Name: "does-not-exist"},
 				NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testGroupLabel: label}},
 			},
 		}
