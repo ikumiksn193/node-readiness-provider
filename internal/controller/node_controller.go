@@ -83,22 +83,49 @@ func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 
 	var (
-		csiNode      *storagev1.CSINode
-		csiLoaded    bool
-		podsOnNode   []corev1.Pod
-		podsLoaded   bool
-		desired      []corev1.NodeCondition
-		taintsToDrop []readinessv1alpha1.TaintReference
+		csiNode              *storagev1.CSINode
+		csiLoaded            bool
+		podsOnNode           []corev1.Pod
+		podsLoaded           bool
+		desired              []corev1.NodeCondition
+		taintsToDrop         []readinessv1alpha1.TaintReference
+		managedTypes         = make(map[corev1.NodeConditionType]struct{}, len(checks.Items))
+		conditionTypeCounts  = make(map[string]int, len(checks.Items))
+		emittedConflictTypes = make(map[string]struct{})
 	)
 
 	for i := range checks.Items {
+		if !checks.Items[i].DeletionTimestamp.IsZero() {
+			continue
+		}
+		conditionTypeCounts[checks.Items[i].Spec.ConditionType]++
+		managedTypes[corev1.NodeConditionType(checks.Items[i].Spec.ConditionType)] = struct{}{}
+	}
+
+	for i := range checks.Items {
 		check := &checks.Items[i]
+		if !check.DeletionTimestamp.IsZero() {
+			continue
+		}
 		selected, err := nodeMatchesSelector(node, check.Spec.NodeSelector)
 		if err != nil {
 			log.Error(err, "invalid nodeSelector", "check", check.Name)
 			continue
 		}
 		if !selected {
+			continue
+		}
+		if conditionTypeCounts[check.Spec.ConditionType] > 1 {
+			if _, emitted := emittedConflictTypes[check.Spec.ConditionType]; emitted {
+				continue
+			}
+			emittedConflictTypes[check.Spec.ConditionType] = struct{}{}
+			desired = append(desired, corev1.NodeCondition{
+				Type:    corev1.NodeConditionType(check.Spec.ConditionType),
+				Status:  corev1.ConditionFalse,
+				Reason:  readinessv1alpha1.ReasonConditionTypeConflict,
+				Message: fmt.Sprintf("condition type %q is declared by %d NodeReadinessChecks", check.Spec.ConditionType, conditionTypeCounts[check.Spec.ConditionType]),
+			})
 			continue
 		}
 
@@ -142,7 +169,7 @@ func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		}
 	}
 
-	if err := r.patchConditions(ctx, node, desired); err != nil {
+	if err := r.patchConditions(ctx, node, desired, managedTypes); err != nil {
 		return ctrl.Result{}, err
 	}
 	if err := r.removeTaints(ctx, node, taintsToDrop); err != nil {
@@ -200,13 +227,21 @@ func (r *NodeReconciler) listPodsOnNode(ctx context.Context, nodeName string) ([
 // patchConditions writes the desired conditions to node.status with a single
 // strategic-merge patch. A condition is written only when its status, reason
 // or message changed, or when its last heartbeat is older than the heartbeat
-// period, to keep node status writes low on large clusters.
-func (r *NodeReconciler) patchConditions(ctx context.Context, node *corev1.Node, desired []corev1.NodeCondition) error {
+// period. Managed conditions that are no longer desired, for example after a
+// node stops matching a check's selector, are removed in the same patch.
+func (r *NodeReconciler) patchConditions(
+	ctx context.Context,
+	node *corev1.Node,
+	desired []corev1.NodeCondition,
+	managedTypes map[corev1.NodeConditionType]struct{},
+) error {
 	log := logf.FromContext(ctx)
 	now := r.now()
 	toWrite := make([]corev1.NodeCondition, 0, len(desired))
+	desiredTypes := make(map[corev1.NodeConditionType]struct{}, len(desired))
 
 	for _, d := range desired {
+		desiredTypes[d.Type] = struct{}{}
 		cur := findNodeCondition(node.Status.Conditions, d.Type)
 		d.LastHeartbeatTime = now
 		switch {
@@ -227,13 +262,34 @@ func (r *NodeReconciler) patchConditions(ctx context.Context, node *corev1.Node,
 		}
 		toWrite = append(toWrite, d)
 	}
-	if len(toWrite) == 0 {
+
+	toDelete := make([]corev1.NodeConditionType, 0)
+	for conditionType := range managedTypes {
+		if _, stillDesired := desiredTypes[conditionType]; stillDesired {
+			continue
+		}
+		if findNodeCondition(node.Status.Conditions, conditionType) != nil {
+			toDelete = append(toDelete, conditionType)
+		}
+	}
+	if len(toWrite) == 0 && len(toDelete) == 0 {
 		return nil
+	}
+
+	conditionPatches := make([]any, 0, len(toWrite)+len(toDelete))
+	for i := range toWrite {
+		conditionPatches = append(conditionPatches, toWrite[i])
+	}
+	for _, conditionType := range toDelete {
+		conditionPatches = append(conditionPatches, map[string]any{
+			"type":   conditionType,
+			"$patch": "delete",
+		})
 	}
 
 	patch := map[string]any{
 		"status": map[string]any{
-			"conditions": toWrite,
+			"conditions": conditionPatches,
 		},
 	}
 	data, err := json.Marshal(patch)

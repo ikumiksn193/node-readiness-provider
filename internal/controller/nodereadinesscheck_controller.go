@@ -102,6 +102,23 @@ func (r *NodeReadinessCheckReconciler) Reconcile(ctx context.Context, req ctrl.R
 		}
 	}
 
+	allChecks := &readinessv1alpha1.NodeReadinessCheckList{}
+	if err := r.List(ctx, allChecks); err != nil {
+		return ctrl.Result{}, fmt.Errorf("listing NodeReadinessChecks for condition ownership: %w", err)
+	}
+	var conflictingChecks []string
+	for i := range allChecks.Items {
+		if allChecks.Items[i].DeletionTimestamp.IsZero() && allChecks.Items[i].Spec.ConditionType == check.Spec.ConditionType {
+			conflictingChecks = append(conflictingChecks, allChecks.Items[i].Name)
+		}
+	}
+	if len(conflictingChecks) > 1 {
+		slices.Sort(conflictingChecks)
+		accepted.Status = metav1.ConditionFalse
+		accepted.Reason = readinessv1alpha1.ReasonConditionTypeConflict
+		accepted.Message = fmt.Sprintf("condition type %q is declared by multiple NodeReadinessChecks: %v", check.Spec.ConditionType, conflictingChecks)
+	}
+
 	nodes := &corev1.NodeList{}
 	var listOpts []client.ListOption
 	if check.Spec.NodeSelector != nil {

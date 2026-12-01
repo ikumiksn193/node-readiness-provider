@@ -166,6 +166,7 @@ const (
 	ReasonDaemonSetPodNotFound      = "DaemonSetPodNotFound"
 	ReasonDaemonSetNotFound         = "DaemonSetNotFound"
 	ReasonDaemonSetNotTargetingNode = "DaemonSetNotTargetingNode"
+	ReasonConditionTypeConflict     = "ConditionTypeConflict"
 )
 
 // +kubebuilder:object:root=true

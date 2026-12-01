@@ -62,6 +62,15 @@ misconfiguration the condition should surface.
 
 `conditionType` must be `prefix/Name` with a DNS-subdomain prefix you own;
 `*.kubernetes.io` and `*.k8s.io` prefixes are rejected by CRD validation.
+A condition type has exactly one logical owner. If multiple
+`NodeReadinessCheck` objects declare the same type, both checks report
+`Accepted=False` and nodes fail closed with reason `ConditionTypeConflict`.
+
+When a node stops matching a check's `nodeSelector`, the controller removes
+that check's condition from the node instead of leaving a stale result. The
+controller is level-triggered: after a restart, the initial informer listing
+re-enqueues existing nodes and rebuilds their conditions from current
+`CSINode`, DaemonSet and Pod state.
 
 ### Pairing with node-readiness-controller
 

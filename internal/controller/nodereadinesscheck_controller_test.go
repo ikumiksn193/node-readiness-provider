@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -28,8 +29,13 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes/scheme"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	controllerconfig "sigs.k8s.io/controller-runtime/pkg/config"
+	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
 )
@@ -75,6 +81,33 @@ func createNode(name string, taints ...corev1.Taint) {
 	n := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: map[string]string{testNodeLabel: name}}}
 	n.Spec.Taints = taints
 	ExpectWithOffset(1, k8sClient.Create(ctx, n)).To(Succeed())
+}
+
+func startNodeControllerManager() (context.CancelFunc, <-chan error) {
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+		Scheme:                 scheme.Scheme,
+		Metrics:                metricsserver.Options{BindAddress: "0"},
+		HealthProbeBindAddress: "0",
+		WebhookServer:          webhook.NewServer(webhook.Options{Port: 0}),
+		Controller: controllerconfig.Controller{
+			SkipNameValidation: new(true),
+		},
+	})
+	ExpectWithOffset(1, err).NotTo(HaveOccurred())
+	ExpectWithOffset(1, (&NodeReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr)).To(Succeed())
+
+	managerCtx, cancelManager := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() {
+		done <- mgr.Start(managerCtx)
+	}()
+	ExpectWithOffset(1, mgr.GetCache().WaitForCacheSync(managerCtx)).To(BeTrue())
+	return cancelManager, done
+}
+
+func stopControllerManager(cancelManager context.CancelFunc, done <-chan error) {
+	cancelManager()
+	EventuallyWithOffset(1, done, 10*time.Second).Should(Receive(BeNil()))
 }
 
 var _ = Describe("NodeReconciler", func() {
@@ -240,6 +273,147 @@ var _ = Describe("NodeReconciler", func() {
 			Expect(c.Reason).To(Equal(readinessv1alpha1.ReasonDaemonSetPodReady))
 		})
 	})
+
+	Context("condition ownership and concurrent updates", func() {
+		It("removes a managed condition when the node stops matching the check selector", func() {
+			nodeName := uniq("selector-change-node")
+			createNode(nodeName)
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("selector-change-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: testCondCSI,
+					CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: ebsDriver},
+					NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, check)).To(Succeed())
+
+			reconcileNode(r, nodeName)
+			Expect(getNodeCondition(nodeName, testCondCSI)).NotTo(BeNil())
+
+			node := &corev1.Node{}
+			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, node)).To(Succeed())
+			node.Labels[testNodeLabel] = "different-group"
+			Expect(k8sClient.Update(ctx, node)).To(Succeed())
+
+			reconcileNode(r, nodeName)
+			Expect(getNodeCondition(nodeName, testCondCSI)).To(BeNil())
+		})
+
+		It("preserves an unrelated condition added after the node was read", func() {
+			nodeName := uniq("concurrent-condition-node")
+			createNode(nodeName)
+
+			stale := &corev1.Node{}
+			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, stale)).To(Succeed())
+
+			current := stale.DeepCopy()
+			current.Status.Conditions = append(current.Status.Conditions, corev1.NodeCondition{
+				Type:   corev1.NodeReady,
+				Status: corev1.ConditionTrue,
+				Reason: "KubeletReady",
+			})
+			Expect(k8sClient.Status().Update(ctx, current)).To(Succeed())
+
+			desired := []corev1.NodeCondition{{
+				Type:    corev1.NodeConditionType(testCondCSI),
+				Status:  corev1.ConditionTrue,
+				Reason:  readinessv1alpha1.ReasonCSIDriverRegistered,
+				Message: "driver registered",
+			}}
+			managed := map[corev1.NodeConditionType]struct{}{
+				corev1.NodeConditionType(testCondCSI): {},
+			}
+			Expect(r.patchConditions(ctx, stale, desired, managed)).To(Succeed())
+
+			node := &corev1.Node{}
+			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, node)).To(Succeed())
+			Expect(findNodeCondition(node.Status.Conditions, corev1.NodeReady)).NotTo(BeNil())
+			Expect(findNodeCondition(node.Status.Conditions, corev1.NodeConditionType(testCondCSI))).NotTo(BeNil())
+		})
+
+		It("rejects a stale taint removal without overwriting a concurrent taint change", func() {
+			nodeName := uniq("concurrent-taint-node")
+			createNode(nodeName, corev1.Taint{Key: startTaint, Effect: corev1.TaintEffectNoSchedule})
+
+			stale := &corev1.Node{}
+			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, stale)).To(Succeed())
+
+			current := stale.DeepCopy()
+			current.Spec.Taints = append(current.Spec.Taints, corev1.Taint{Key: "added-concurrently", Effect: corev1.TaintEffectNoSchedule})
+			Expect(k8sClient.Update(ctx, current)).To(Succeed())
+
+			refs := []readinessv1alpha1.TaintReference{{Key: startTaint, Effect: corev1.TaintEffectNoSchedule}}
+			Expect(r.removeTaints(ctx, stale, refs)).NotTo(Succeed())
+
+			node := &corev1.Node{}
+			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, node)).To(Succeed())
+			Expect(taintKeys(node)).To(ContainElements(startTaint, "added-concurrently"))
+
+			Expect(r.removeTaints(ctx, node, refs)).To(Succeed())
+			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, node)).To(Succeed())
+			Expect(taintKeys(node)).NotTo(ContainElement(startTaint))
+			Expect(taintKeys(node)).To(ContainElement("added-concurrently"))
+		})
+
+		It("fails closed when multiple checks declare the same condition type", func() {
+			nodeName := uniq("condition-conflict-node")
+			createNode(nodeName)
+			for _, driver := range []string{"first.csi.example.com", "second.csi.example.com"} {
+				check := &readinessv1alpha1.NodeReadinessCheck{
+					ObjectMeta: metav1.ObjectMeta{Name: uniq("condition-conflict-check")},
+					Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+						ConditionType: testCondCSI,
+						CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: driver},
+						NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+					},
+				}
+				Expect(k8sClient.Create(ctx, check)).To(Succeed())
+			}
+
+			reconcileNode(r, nodeName)
+			condition := getNodeCondition(nodeName, testCondCSI)
+			Expect(condition).NotTo(BeNil())
+			Expect(condition.Status).To(Equal(corev1.ConditionFalse))
+			Expect(condition.Reason).To(Equal(readinessv1alpha1.ReasonConditionTypeConflict))
+		})
+
+		It("rebuilds conditions from existing objects after a controller restart", func() {
+			nodeName := uniq("restart-node")
+			createNode(nodeName)
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("restart-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: testCondCSI,
+					CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: ebsDriver},
+					NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, check)).To(Succeed())
+			csiNode := &storagev1.CSINode{ObjectMeta: metav1.ObjectMeta{Name: nodeName}}
+			Expect(k8sClient.Create(ctx, csiNode)).To(Succeed())
+
+			cancelFirst, firstDone := startNodeControllerManager()
+			Eventually(func(g Gomega) {
+				condition := getNodeCondition(nodeName, testCondCSI)
+				g.Expect(condition).NotTo(BeNil())
+				g.Expect(condition.Status).To(Equal(corev1.ConditionFalse))
+			}, 10*time.Second).Should(Succeed())
+			stopControllerManager(cancelFirst, firstDone)
+
+			Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, csiNode)).To(Succeed())
+			csiNode.Spec.Drivers = append(csiNode.Spec.Drivers, storagev1.CSINodeDriver{Name: ebsDriver, NodeID: nodeName})
+			Expect(k8sClient.Update(ctx, csiNode)).To(Succeed())
+
+			cancelSecond, secondDone := startNodeControllerManager()
+			Eventually(func(g Gomega) {
+				condition := getNodeCondition(nodeName, testCondCSI)
+				g.Expect(condition).NotTo(BeNil())
+				g.Expect(condition.Status).To(Equal(corev1.ConditionTrue))
+			}, 10*time.Second).Should(Succeed())
+			stopControllerManager(cancelSecond, secondDone)
+		})
+	})
 })
 
 var _ = Describe("NodeReadinessCheckReconciler", func() {
@@ -282,6 +456,45 @@ var _ = Describe("NodeReadinessCheckReconciler", func() {
 		Expect(acc).NotTo(BeNil())
 		Expect(acc.Status).To(Equal(metav1.ConditionFalse))
 		Expect(acc.Reason).To(Equal(readinessv1alpha1.ReasonDaemonSetNotFound))
+	})
+
+	It("marks checks with duplicate condition types as not accepted", func() {
+		conditionType := "readiness.example.com/DuplicateCondition"
+		names := make([]string, 0, 2)
+		for _, driver := range []string{"first.csi.example.com", "second.csi.example.com"} {
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("accepted-conflict-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: conditionType,
+					CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: driver},
+				},
+			}
+			Expect(k8sClient.Create(ctx, check)).To(Succeed())
+			names = append(names, check.Name)
+		}
+
+		r := &NodeReadinessCheckReconciler{Client: k8sClient}
+		for _, name := range names {
+			req := reconcile.Request{NamespacedName: types.NamespacedName{Name: name}}
+			_, err := r.Reconcile(ctx, req)
+			Expect(err).NotTo(HaveOccurred())
+
+			check := &readinessv1alpha1.NodeReadinessCheck{}
+			Expect(k8sClient.Get(ctx, req.NamespacedName, check)).To(Succeed())
+			accepted := meta.FindStatusCondition(check.Status.Conditions, readinessv1alpha1.ConditionTypeAccepted)
+			Expect(accepted).NotTo(BeNil())
+			Expect(accepted.Status).To(Equal(metav1.ConditionFalse))
+			Expect(accepted.Reason).To(Equal(readinessv1alpha1.ReasonConditionTypeConflict))
+		}
+
+		for _, name := range names {
+			req := reconcile.Request{NamespacedName: types.NamespacedName{Name: name}}
+			check := &readinessv1alpha1.NodeReadinessCheck{}
+			Expect(k8sClient.Get(ctx, req.NamespacedName, check)).To(Succeed())
+			Expect(k8sClient.Delete(ctx, check)).To(Succeed())
+			_, err := r.Reconcile(ctx, req)
+			Expect(err).NotTo(HaveOccurred())
+		}
 	})
 })
 
