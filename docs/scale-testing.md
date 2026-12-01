@@ -1,5 +1,8 @@
 # Scale testing
 
+The completed 5,000-Node run is recorded in
+[`scale-test-results-2026-12-01.md`](scale-test-results-2026-12-01.md).
+
 The target is to validate controller behavior with 5,000 Nodes without creating
 5,000 cloud instances. Real EKS or other cloud worker nodes are not required.
 

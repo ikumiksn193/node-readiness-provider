@@ -124,10 +124,10 @@ secrets-store-csi-registered    readiness.ikumiksn193.github.io/SecretsStoreCSIR
 
 ## Status
 
-Early (v1alpha1). Tested with envtest against Kubernetes 1.37 and on kind.
-An in-memory 5,000-Node event-mapping benchmark and the local KWOK test plan
-are documented in [`docs/scale-testing.md`](docs/scale-testing.md).
-Not yet: Helm chart, custom metrics, full KWOK scale test.
+Early (v1alpha1). Tested with envtest against Kubernetes 1.37, on kind,
+and with 5,000 virtual Nodes on KWOK. The benchmark, test plan, and results are
+documented in [`docs/scale-testing.md`](docs/scale-testing.md).
+Not yet: Helm chart, custom metrics, injected API throttling, and upgrade tests.
 
 ## Getting Started
 
