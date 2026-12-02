@@ -15,20 +15,7 @@ network are up. It does not wait for the CSI drivers, monitoring agents or
 security daemons your workloads need, so the scheduler fills the node during a
 window where those are still starting:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant K as kubelet (new node)
-    participant S as scheduler
-    participant App as application pods
-    participant D as CSI driver / node agent (DaemonSet)
-    K->>S: Node Ready=True
-    S->>App: bind 10 pods to node
-    Note over App,D: race window: pods already on the node,<br/>driver / agent still starting
-    App--xK: MountVolume: driver not registered (FailedMount ×N)
-    D->>K: register / become Ready (+10–30 s)
-    K->>App: retry succeeds, pods finally start
-```
+![Node Ready is not workload ready: the race before and after the gate](docs/images/concept-race.svg)
 
 Both halves of that race were reproduced on kind with the upstream Secrets
 Store CSI driver and a 20-second-startup node agent, then re-run with this
@@ -57,25 +44,9 @@ signals; this project is that source.
 
 ## How the pieces fit
 
-```mermaid
-flowchart LR
-    subgraph facts["what is true on the node"]
-        CSINode["CSINode.spec.drivers"]
-        DSPod["DaemonSet pod Ready"]
-    end
-    NRC_check["NodeReadinessCheck<br/>(this project: what to watch,<br/>which condition to write)"]
-    Provider["node-readiness-provider"]
-    Cond["Node condition<br/>readiness.example/SecretsStoreCSIReady=True"]
-    Rule["NodeReadinessRule<br/>(kubernetes-sigs/node-readiness-controller:<br/>which conditions gate scheduling)"]
-    Taint["startup taint added / removed"]
-    Sched["kube-scheduler"]
-    CSINode --> Provider
-    DSPod --> Provider
-    NRC_check --> Provider
-    Provider --> Cond
-    Cond --> Rule --> Taint --> Sched
-    Provider -. "standalone mode:<br/>removeTaint" .-> Taint
-```
+![How NodeReadinessCheck, this controller, Node conditions, node-readiness-controller and the scheduler fit together](docs/images/concept-architecture.svg)
+
+Mermaid sources for both figures: [`docs/diagrams.md`](docs/diagrams.md).
 
 ## API
 

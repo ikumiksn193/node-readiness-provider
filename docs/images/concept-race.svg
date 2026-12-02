@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker><marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#cf222e"/></marker></defs>
+<rect width="1000" height="560" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" fill="#24292f" font-weight="bold" text-anchor="start" >Node Ready ≠ workload ready</text>
+<text x="24" y="56" font-size="13" fill="#57606a" font-weight="normal" text-anchor="start" >kubelet reports Ready when the runtime and network are up — not when the CSI drivers and node agents your pods need are.</text>
+<rect x="24" y="78" width="952" height="220" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text x="40" y="104" font-size="15" fill="#cf222e" font-weight="bold" text-anchor="start" >BEFORE  —  Node Ready is the only gate</text>
+<path d="M230 274L930 274" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M270 122L270 274" stroke="#d0d7de" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
+<text x="270" y="290" font-size="11" fill="#57606a" font-weight="normal" text-anchor="middle" >node joins, kubelet Ready=True</text>
+<path d="M650 122L650 274" stroke="#d0d7de" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
+<text x="650" y="290" font-size="11" fill="#57606a" font-weight="normal" text-anchor="middle" >CSI driver registered · agent Ready</text>
+<text x="930" y="290" font-size="11" fill="#57606a" font-weight="normal" text-anchor="end" >time</text>
+<text x="216" y="145" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >kubelet</text>
+<text x="216" y="181" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >scheduler → pods</text>
+<text x="216" y="217" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >CSI driver / node agent</text>
+<text x="216" y="253" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >startup taint</text>
+<rect x="270" y="132" width="640" height="16" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="278" y="144" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">Ready=True</text>
+<rect x="270" y="204" width="380" height="16" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="278" y="216" font-size="11" fill="#9a6700" font-weight="normal" text-anchor="start" >starting… (image pull, registration, probes)</text>
+<rect x="650" y="204" width="260" height="16" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="658" y="216" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">ready</text>
+<rect x="274" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="290" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="306" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="322" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="338" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="354" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="370" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="386" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="402" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="418" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<text x="440" y="180" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >bound immediately</text>
+<rect x="270" y="122" width="380" height="108" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="460.0" y="138" font-size="12" fill="#cf222e" font-weight="bold" text-anchor="middle" >race window</text>
+<text x="660" y="134" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >pods are on the node but the dependency is not:</text>
+<text x="660" y="148" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >• FailedMount: driver not registered (retry loop, events, alarms)</text>
+<text x="660" y="162" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >• application runs before the security / monitoring agent sees it</text>
+<text x="278" y="252" font-size="11" fill="#57606a" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-style="italic">none</text>
+<rect x="24" y="318" width="952" height="220" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+<text x="40" y="344" font-size="15" fill="#1a7f37" font-weight="bold" text-anchor="start" >AFTER  —  startup taint + node-readiness-provider</text>
+<path d="M230 514L930 514" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M270 362L270 514" stroke="#d0d7de" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
+<text x="270" y="530" font-size="11" fill="#57606a" font-weight="normal" text-anchor="middle" >node joins, kubelet Ready=True</text>
+<path d="M650 362L650 514" stroke="#d0d7de" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
+<text x="650" y="530" font-size="11" fill="#57606a" font-weight="normal" text-anchor="middle" >CSI driver registered · agent Ready</text>
+<text x="930" y="530" font-size="11" fill="#57606a" font-weight="normal" text-anchor="end" >time</text>
+<text x="216" y="385" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >kubelet</text>
+<text x="216" y="421" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >scheduler → pods</text>
+<text x="216" y="457" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >CSI driver / node agent</text>
+<text x="216" y="493" font-size="12" fill="#24292f" font-weight="bold" text-anchor="end" >startup taint</text>
+<rect x="270" y="372" width="640" height="16" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="278" y="384" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">Ready=True</text>
+<rect x="270" y="444" width="380" height="16" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="278" y="456" font-size="11" fill="#9a6700" font-weight="normal" text-anchor="start" >starting… (image pull, registration, probes)</text>
+<rect x="650" y="444" width="260" height="16" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="658" y="456" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">ready</text>
+<rect x="270" y="480" width="380" height="16" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1"/>
+<text x="278" y="492" font-size="11" fill="#0969da" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">node.example/not-ready:NoSchedule</text>
+<text x="658" y="492" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" >removed by node-readiness-provider → scheduler may bind</text>
+<rect x="274" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="290" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="306" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="322" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="338" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="354" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="370" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="386" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="402" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="418" y="410" width="12" height="12" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<text x="440" y="420" font-size="11" fill="#57606a" font-weight="normal" text-anchor="start" >Pending (taint not tolerated)</text>
+<rect x="654" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="670" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="686" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="702" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="718" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="734" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="750" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="766" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="782" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="798" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="820" y="420" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" >bound once the dependency is ready</text>
+<path d="M650 460L650 480" stroke="#1a7f37" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+<text x="644" y="482" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">condition True</text>
+<text x="278" y="438" font-size="10" fill="#57606a" font-weight="normal" text-anchor="start"  font-style="italic">DaemonSet pods tolerate the taint, so they start on the new node</text>
+<text x="24" y="546" font-size="11" fill="#57606a" font-weight="normal" text-anchor="start" >Measured on kind (hack/demo/ab): 40–50 FailedMount events / 227 unobserved pod-seconds before · 0 / 0 after.</text>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker><marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#cf222e"/></marker></defs>
+<rect width="1000" height="520" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" fill="#24292f" font-weight="bold" text-anchor="start" >How the pieces fit</text>
+<text x="24" y="56" font-size="13" fill="#57606a" font-weight="normal" text-anchor="start" >This project turns facts on the node into Node conditions. kubernetes-sigs/node-readiness-controller turns conditions into scheduling gates.</text>
+<text x="24" y="90" font-size="12" fill="#57606a" font-weight="bold" text-anchor="start" >facts on the node</text>
+<rect x="24" y="102" width="190" height="62" rx="6" fill="#fff" stroke="#d0d7de" stroke-width="1"/>
+<text x="36" y="124" font-size="12" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">CSINode</text>
+<text x="36" y="140" font-size="12" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">  spec.drivers[]</text>
+<text x="36" y="156" font-size="10" fill="#57606a" font-weight="normal" text-anchor="start" >did the CSI driver register with kubelet?</text>
+<rect x="24" y="180" width="190" height="62" rx="6" fill="#fff" stroke="#d0d7de" stroke-width="1"/>
+<text x="36" y="202" font-size="12" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">Pod (owned by DaemonSet)</text>
+<text x="36" y="218" font-size="12" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">  status.conditions Ready</text>
+<text x="36" y="234" font-size="10" fill="#57606a" font-weight="normal" text-anchor="start" >is the agent on this node Ready?</text>
+<rect x="240" y="70" width="250" height="300" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="250" y="90" font-size="12" fill="#0969da" font-weight="bold" text-anchor="start" >this project</text>
+<rect x="250" y="102" width="230" height="96" rx="6" fill="#fff" stroke="#0969da" stroke-width="1"/>
+<text x="262" y="122" font-size="12" fill="#0969da" font-weight="bold" text-anchor="start" >NodeReadinessCheck (CRD)</text>
+<text x="262" y="142" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">conditionType: example/CSIReady</text>
+<text x="262" y="156" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">csiDriver: {name: secrets-store.csi.k8s.io}</text>
+<text x="262" y="170" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">nodeSelector: {workload: app}</text>
+<text x="262" y="190" font-size="10" fill="#57606a" font-weight="normal" text-anchor="start"  font-style="italic">“what to watch, which condition to write”</text>
+<rect x="250" y="220" width="230" height="70" rx="6" fill="#fff" stroke="#0969da" stroke-width="1"/>
+<text x="262" y="240" font-size="12" fill="#0969da" font-weight="bold" text-anchor="start" >node-readiness-provider</text>
+<text x="262" y="258" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >watches CSINode / DaemonSet pods per node,</text>
+<text x="262" y="272" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >writes one condition per check to nodes/status</text>
+<rect x="250" y="312" width="230" height="46" rx="6" fill="#fff" stroke="#0969da" stroke-width="1"/>
+<text x="262" y="330" font-size="11" fill="#0969da" font-weight="bold" text-anchor="start" >standalone mode (optional)</text>
+<text x="262" y="346" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >removeTaint: remove the startup taint itself</text>
+<text x="520" y="90" font-size="12" fill="#57606a" font-weight="bold" text-anchor="start" >Node object</text>
+<rect x="520" y="102" width="210" height="180" rx="6" fill="#fff" stroke="#d0d7de" stroke-width="1"/>
+<text x="532" y="122" font-size="12" fill="#24292f" font-weight="bold" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">status.conditions</text>
+<text x="532" y="142" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">- type: Ready            # kubelet</text>
+<text x="532" y="156" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">  status: &quot;True&quot;</text>
+<rect x="528" y="176" width="194" height="46" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="534" y="194" font-size="10.5" fill="#1a7f37" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">- type: example/CSIReady # this project</text>
+<text x="534" y="208" font-size="10.5" fill="#1a7f37" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">  status: &quot;True&quot;  reason: CSIDriverRegistered</text>
+<text x="532" y="242" font-size="12" fill="#24292f" font-weight="bold" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">spec.taints</text>
+<rect x="528" y="250" width="194" height="24" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="534" y="266" font-size="10.5" fill="#9a6700" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">example/not-ready:NoSchedule  (startup taint)</text>
+<rect x="760" y="70" width="226" height="300" rx="10" fill="#fbefff" stroke="#8250df" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="770" y="90" font-size="11" fill="#8250df" font-weight="bold" text-anchor="start" >kubernetes-sigs/node-readiness-controller</text>
+<rect x="770" y="102" width="206" height="96" rx="6" fill="#fff" stroke="#8250df" stroke-width="1"/>
+<text x="782" y="122" font-size="12" fill="#8250df" font-weight="bold" text-anchor="start" >NodeReadinessRule (CRD)</text>
+<text x="782" y="142" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">conditions:</text>
+<text x="782" y="156" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">- type: example/CSIReady</text>
+<text x="782" y="170" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">  requiredStatus: &quot;True&quot;</text>
+<text x="782" y="184" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">taint: example/not-ready</text>
+<rect x="770" y="220" width="206" height="70" rx="6" fill="#fff" stroke="#8250df" stroke-width="1"/>
+<text x="782" y="240" font-size="12" fill="#8250df" font-weight="bold" text-anchor="start" >NRC controller</text>
+<text x="782" y="258" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >keeps the taint while any required</text>
+<text x="782" y="272" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >condition is not True; removes it after</text>
+<rect x="770" y="312" width="206" height="46" rx="6" fill="#fff" stroke="#d0d7de" stroke-width="1"/>
+<text x="782" y="330" font-size="12" fill="#24292f" font-weight="bold" text-anchor="start" >kube-scheduler</text>
+<text x="782" y="346" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >binds pods only to nodes without the taint</text>
+<path d="M214 133L250 250" stroke="#0969da" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M214 211L250 260" stroke="#0969da" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M365.0 198L365.0 220" stroke="#0969da" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M480 255L528 199" stroke="#1a7f37" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+<text x="486" y="218" font-size="10" fill="#1a7f37" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">patch nodes/status</text>
+<path d="M730 199L770 255" stroke="#8250df" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="734" y="218" font-size="10" fill="#8250df" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">watch</text>
+<path d="M770 275C710 275,760 262,730 262" stroke="#8250df" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="734" y="290" font-size="10" fill="#8250df" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">add / remove taint</text>
+<path d="M625.0 282L625.0 335L770 335" stroke="#57606a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M480 335C520 335,480 270,528 270" stroke="#0969da" stroke-width="1.5" fill="none" marker-end="url(#arrow)" stroke-dasharray="4 3"/>
+<text x="490" y="352" font-size="10" fill="#0969da" font-weight="normal" text-anchor="start"  font-style="italic">no NRC installed: remove the taint directly</text>
+<text x="24" y="414" font-size="12" fill="#24292f" font-weight="bold" text-anchor="start" >Signals the provider can emit today</text>
+<rect x="24" y="424" width="222.6" height="20" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="135.3" y="438" font-size="11" fill="#1a7f37" font-weight="bold" text-anchor="middle" >CSI driver registered (CSINode)</text>
+<rect x="256.6" y="424" width="222.6" height="20" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="367.90000000000003" y="438" font-size="11" fill="#1a7f37" font-weight="bold" text-anchor="middle" >DaemonSet pod Ready on the node</text>
+<text x="24" y="470" font-size="12" fill="#24292f" font-weight="bold" text-anchor="start" >Who removes the startup taint</text>
+<text x="24" y="490" font-size="11" fill="#24292f" font-weight="normal" text-anchor="start" >• with node-readiness-controller: the NodeReadinessRule does, using the condition (recommended)</text>
+<text x="24" y="506" font-size="11" fill="#24292f" font-weight="normal" text-anchor="start" >• without it: set removeTaint on the NodeReadinessCheck and this controller removes it once (never re-adds)</text>
+</svg>
