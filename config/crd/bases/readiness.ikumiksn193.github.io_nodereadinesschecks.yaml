@@ -108,6 +108,24 @@ spec:
                     maxLength: 63
                     minLength: 1
                     type: string
+                  onNodeNotTargeted:
+                    default: Satisfied
+                    description: |-
+                      onNodeNotTargeted controls the result for nodes that the DaemonSet does
+                      not target (its pod template's nodeSelector / required node affinity
+                      does not match the node).
+
+                      "Satisfied" (default) reports True with reason DaemonSetNotTargetingNode:
+                      a GPU-only agent must not block CPU nodes. This is fail-open for a
+                      mistyped DaemonSet nodeSelector, so prefer scoping the check with its own
+                      nodeSelector and set "Unsatisfied" where every selected node must run the
+                      agent.
+
+                      "Unsatisfied" reports False with the same reason.
+                    enum:
+                    - Satisfied
+                    - Unsatisfied
+                    type: string
                 required:
                 - name
                 - namespace

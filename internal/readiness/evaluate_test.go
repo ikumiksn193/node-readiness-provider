@@ -112,11 +112,23 @@ func TestEvaluateDaemonSet(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := EvaluateDaemonSet(tc.ds, node, tc.pods)
+			got := EvaluateDaemonSet(tc.ds, node, tc.pods, "")
 			if got.Status != tc.wantStatus || got.Reason != tc.wantReason {
 				t.Fatalf("got %+v, want status=%s reason=%s", got, tc.wantStatus, tc.wantReason)
 			}
 		})
+	}
+}
+
+func TestEvaluateDaemonSet_NotTargetedUnsatisfied(t *testing.T) {
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "n1", Labels: map[string]string{"role": "worker"}}}
+	gpuDS := newDS("gpu-uid", map[string]string{"accelerator": "gpu"})
+	got := EvaluateDaemonSet(gpuDS, node, nil, readinessv1alpha1.NotTargetedUnsatisfied)
+	if got.Status != corev1.ConditionFalse || got.Reason != readinessv1alpha1.ReasonDaemonSetNotTargetingNode {
+		t.Fatalf("got %+v, want False/DaemonSetNotTargetingNode", got)
+	}
+	if got := EvaluateDaemonSet(gpuDS, node, nil, readinessv1alpha1.NotTargetedSatisfied); got.Status != corev1.ConditionTrue {
+		t.Fatalf("explicit Satisfied: got %+v", got)
 	}
 }
 

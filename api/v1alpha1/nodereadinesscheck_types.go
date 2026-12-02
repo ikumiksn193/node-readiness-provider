@@ -35,9 +35,6 @@ type CSIDriverCheck struct {
 }
 
 // DaemonSetCheck declares that the pod of a DaemonSet must be Ready on the node.
-// Nodes that the DaemonSet does not target (nodeSelector / required node
-// affinity in the pod template do not match) are reported as satisfied with
-// reason DaemonSetNotTargetingNode.
 type DaemonSetCheck struct {
 	// namespace of the DaemonSet.
 	//
@@ -52,7 +49,34 @@ type DaemonSetCheck struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
 	Name string `json:"name"`
+
+	// onNodeNotTargeted controls the result for nodes that the DaemonSet does
+	// not target (its pod template's nodeSelector / required node affinity
+	// does not match the node).
+	//
+	// "Satisfied" (default) reports True with reason DaemonSetNotTargetingNode:
+	// a GPU-only agent must not block CPU nodes. This is fail-open for a
+	// mistyped DaemonSet nodeSelector, so prefer scoping the check with its own
+	// nodeSelector and set "Unsatisfied" where every selected node must run the
+	// agent.
+	//
+	// "Unsatisfied" reports False with the same reason.
+	//
+	// +optional
+	// +kubebuilder:default=Satisfied
+	// +kubebuilder:validation:Enum=Satisfied;Unsatisfied
+	OnNodeNotTargeted NotTargetedPolicy `json:"onNodeNotTargeted,omitempty"`
 }
+
+// NotTargetedPolicy is the result reported for nodes a DaemonSet does not target.
+type NotTargetedPolicy string
+
+const (
+	// NotTargetedSatisfied reports True for nodes the DaemonSet does not target.
+	NotTargetedSatisfied NotTargetedPolicy = "Satisfied"
+	// NotTargetedUnsatisfied reports False for nodes the DaemonSet does not target.
+	NotTargetedUnsatisfied NotTargetedPolicy = "Unsatisfied"
+)
 
 // TaintReference identifies a taint by key and effect.
 type TaintReference struct {

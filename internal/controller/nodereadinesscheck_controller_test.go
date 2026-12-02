@@ -19,26 +19,33 @@ package controller
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	storagev1 "k8s.io/api/storage/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/rest"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	controllerconfig "sigs.k8s.io/controller-runtime/pkg/config"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
+	"github.com/ikumiksn193/node-readiness-provider/internal/metrics"
 )
 
 const (
@@ -101,7 +108,14 @@ func createNode(name string, taints ...corev1.Taint) {
 }
 
 func startNodeControllerManager() (context.CancelFunc, <-chan error) {
+	return startNodeControllerManagerWithClient(nil)
+}
+
+// startNodeControllerManagerWithClient starts a real Manager; newClient, when
+// non-nil, wraps the manager client (used to inject API errors).
+func startNodeControllerManagerWithClient(newClient client.NewClientFunc) (context.CancelFunc, <-chan error) {
 	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+		NewClient:              newClient,
 		Scheme:                 scheme.Scheme,
 		Metrics:                metricsserver.Options{BindAddress: "0"},
 		HealthProbeBindAddress: "0",
@@ -521,6 +535,57 @@ var _ = Describe("NodeReconciler", func() {
 				g.Expect(condition.Status).To(Equal(corev1.ConditionTrue))
 			}, 10*time.Second).Should(Succeed())
 			stopControllerManager(cancelSecond, secondDone)
+		})
+
+		It("recovers from injected 429 and 409 responses on nodes/status patches", func() {
+			nodeName := uniq("flaky-api-node")
+			createNode(nodeName)
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("flaky-api-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: testCondCSI,
+					CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: ebsDriver},
+					NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, check)).To(Succeed())
+
+			// First two status patches for this node fail: 429 then 409. Everything
+			// else passes through to the real API server.
+			var attempts atomic.Int32
+			injected := interceptor.Funcs{
+				SubResourcePatch: func(ctx context.Context, c client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+					if n, ok := obj.(*corev1.Node); ok && n.Name == nodeName {
+						switch attempts.Add(1) {
+						case 1:
+							return apierrors.NewTooManyRequests("injected throttling", 1)
+						case 2:
+							return apierrors.NewConflict(schema.GroupResource{Resource: "nodes"}, nodeName, fmt.Errorf("injected conflict"))
+						}
+					}
+					return c.SubResource(subResourceName).Patch(ctx, obj, patch, opts...)
+				},
+			}
+			newClient := func(cfg *rest.Config, opts client.Options) (client.Client, error) {
+				c, err := client.NewWithWatch(cfg, opts)
+				if err != nil {
+					return nil, err
+				}
+				return interceptor.NewClient(c, injected), nil
+			}
+
+			cancelMgr, mgrDone := startNodeControllerManagerWithClient(newClient)
+			defer stopControllerManager(cancelMgr, mgrDone)
+
+			Eventually(func(g Gomega) {
+				c := getNodeCondition(nodeName, testCondCSI)
+				g.Expect(c).NotTo(BeNil())
+				g.Expect(c.Status).To(Equal(corev1.ConditionFalse))
+			}, 30*time.Second).Should(Succeed(), "workqueue backoff must retry past the injected failures")
+			Expect(attempts.Load()).To(BeNumerically(">=", 3), "two failures then a successful patch")
+			Expect(testutil.ToFloat64(metrics.NodeStatusPatches.WithLabelValues(metrics.ResultTooManyRequests))).To(BeNumerically(">=", 1))
+			Expect(testutil.ToFloat64(metrics.NodeStatusPatches.WithLabelValues(metrics.ResultConflict))).To(BeNumerically(">=", 1))
+			Expect(testutil.ToFloat64(metrics.ConditionWrites.WithLabelValues(testCondCSI, metrics.CauseCreated))).To(BeNumerically(">=", 1))
 		})
 
 		It("sees DaemonSet pods through the filtered cache only when they carry the DaemonSet label", func() {

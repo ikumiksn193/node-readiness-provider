@@ -33,6 +33,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
@@ -41,6 +42,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/recorder"
 
 	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
+	"github.com/ikumiksn193/node-readiness-provider/internal/metrics"
 	"github.com/ikumiksn193/node-readiness-provider/internal/readiness"
 )
 
@@ -66,6 +68,10 @@ type NodeReconciler struct {
 	// not read lastHeartbeatTime, so on large clusters heartbeats are only
 	// write load; enable them for consumers that detect stale providers.
 	HeartbeatPeriod time.Duration
+	// MaxConcurrentReconciles bounds parallel Node reconciles. Zero means 1.
+	// Each reconcile issues at most one nodes/status patch, so this is also
+	// the upper bound on concurrent writes during first-start convergence.
+	MaxConcurrentReconciles int
 	// Now is injectable for tests.
 	Now func() metav1.Time
 }
@@ -162,7 +168,7 @@ func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			if err != nil {
 				return ctrl.Result{}, err
 			}
-			res = readiness.EvaluateDaemonSet(ds, node, podsOnNode)
+			res = readiness.EvaluateDaemonSet(ds, node, podsOnNode, check.Spec.DaemonSet.OnNodeNotTargeted)
 		default:
 			// Rejected by CRD validation; skip defensively.
 			continue
@@ -274,22 +280,29 @@ func (r *NodeReconciler) patchConditions(
 		desiredTypes[d.Type] = struct{}{}
 		cur := findNodeCondition(node.Status.Conditions, d.Type)
 		d.LastHeartbeatTime = now
+		var cause string
 		switch {
 		case cur == nil:
 			d.LastTransitionTime = now
+			cause = metrics.CauseCreated
 		case cur.Status != d.Status:
 			d.LastTransitionTime = now
+			cause = metrics.CauseTransition
 			log.Info("node condition transition", "node", node.Name, "type", d.Type, "from", cur.Status, "to", d.Status, "reason", d.Reason)
 			if r.Recorder != nil {
 				r.Recorder.Eventf(node, nil, corev1.EventTypeNormal, "ReadinessConditionChanged", "Evaluate", "%s=%s (%s): %s", d.Type, d.Status, d.Reason, d.Message)
 			}
 		case cur.Reason != d.Reason || cur.Message != d.Message:
 			d.LastTransitionTime = cur.LastTransitionTime
+			cause = metrics.CauseDetail
 		case r.heartbeatDue(cur, now):
 			d.LastTransitionTime = cur.LastTransitionTime
+			cause = metrics.CauseHeartbeat
 		default:
+			metrics.ConditionSkips.WithLabelValues(string(d.Type)).Inc()
 			continue // unchanged; heartbeats disabled or still fresh
 		}
+		metrics.ConditionWrites.WithLabelValues(string(d.Type), cause).Inc()
 		toWrite = append(toWrite, d)
 	}
 
@@ -300,6 +313,7 @@ func (r *NodeReconciler) patchConditions(
 		}
 		if findNodeCondition(node.Status.Conditions, conditionType) != nil {
 			toDelete = append(toDelete, conditionType)
+			metrics.ConditionWrites.WithLabelValues(string(conditionType), metrics.CauseRemoved).Inc()
 		}
 	}
 	if len(toWrite) == 0 && len(toDelete) == 0 {
@@ -327,9 +341,26 @@ func (r *NodeReconciler) patchConditions(
 		return err
 	}
 	if err := r.Status().Patch(ctx, node, client.RawPatch(types.StrategicMergePatchType, data)); err != nil {
+		metrics.NodeStatusPatches.WithLabelValues(patchResult(err)).Inc()
 		return fmt.Errorf("patching conditions on node %s: %w", node.Name, err)
 	}
+	metrics.NodeStatusPatches.WithLabelValues(metrics.ResultSuccess).Inc()
 	return nil
+}
+
+// patchResult classifies a patch error for metrics. Conflicts (409) and
+// throttling (429) are expected on busy clusters and are retried by the
+// workqueue with backoff; anything else is an error.
+func patchResult(err error) string {
+	switch {
+	case apierrors.IsConflict(err), apierrors.IsInvalid(err):
+		// JSON patch "test" failures surface as 422 Invalid; both mean "stale read".
+		return metrics.ResultConflict
+	case apierrors.IsTooManyRequests(err):
+		return metrics.ResultTooManyRequests
+	default:
+		return metrics.ResultError
+	}
 }
 
 // removeTaints removes the given taints from node.spec.taints with a JSON
@@ -371,8 +402,14 @@ func (r *NodeReconciler) removeTaints(ctx context.Context, node *corev1.Node, re
 		return err
 	}
 	if err := r.Patch(ctx, node, client.RawPatch(types.JSONPatchType, data)); err != nil {
+		result := metrics.ResultError
+		if patchResult(err) == metrics.ResultConflict {
+			result = metrics.ResultStale
+		}
+		metrics.TaintRemovals.WithLabelValues(result).Inc()
 		return fmt.Errorf("removing taints from node %s: %w", node.Name, err)
 	}
+	metrics.TaintRemovals.WithLabelValues(metrics.ResultSuccess).Inc()
 	logf.FromContext(ctx).Info("removed startup taint(s)", "node", node.Name, "count", removed)
 	if r.Recorder != nil {
 		r.Recorder.Eventf(node, nil, corev1.EventTypeNormal, "StartupTaintRemoved", "RemoveTaint", "removed %d readiness taint(s) after checks were satisfied", removed)
@@ -510,8 +547,10 @@ func (r *NodeReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}); err != nil {
 		return err
 	}
+	workers := max(r.MaxConcurrentReconciles, 1)
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("node").
+		WithOptions(controller.Options{MaxConcurrentReconciles: workers}).
 		For(&corev1.Node{}, builder.WithPredicates(nodeSpecOrLabelsChanged())).
 		Watches(&storagev1.CSINode{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, o client.Object) []reconcile.Request {

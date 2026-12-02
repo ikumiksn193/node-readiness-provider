@@ -55,10 +55,13 @@ Exactly one of `csiDriver` or `daemonSet` is required.
 | `daemonSet.{namespace,name}` | a non-terminating pod owned by the DaemonSet is `Ready` on the node | `DaemonSetPodReady`, `DaemonSetPodNotReady`, `DaemonSetPodNotFound`, `DaemonSetNotFound`, `DaemonSetNotTargetingNode` |
 
 Nodes the DaemonSet does not target (its `nodeSelector` / required node affinity
-does not match) are reported `True` with reason `DaemonSetNotTargetingNode`, so
-a GPU-only agent does not block CPU nodes. Tolerations are deliberately not
-considered: a DaemonSet that does not tolerate your startup taint is a
-misconfiguration the condition should surface.
+does not match) are reported `True` with reason `DaemonSetNotTargetingNode` by
+default, so a GPU-only agent does not block CPU nodes. That default is fail-open
+for a mistyped DaemonSet `nodeSelector`; set
+`daemonSet.onNodeNotTargeted: Unsatisfied` where every node selected by the
+check must run the agent. Tolerations are deliberately not considered: a
+DaemonSet that does not tolerate your startup taint is a misconfiguration the
+condition should surface.
 
 `conditionType` must be `prefix/Name` with a DNS-subdomain prefix you own;
 `*.kubernetes.io` and `*.k8s.io` prefixes are rejected by CRD validation.
@@ -125,6 +128,26 @@ with fresh state. The controller never adds the taint back.
   (fail-closed).
 - A second reconciler maintains `NodeReadinessCheck.status`
   (`matchingNodes`, `satisfiedNodes`, `unsatisfiedNodes`, `Accepted` condition).
+- `--node-workers` (default 4) bounds concurrent Node reconciles and therefore
+  concurrent `nodes/status` writes. API 409/429 responses are retried by the
+  workqueue with backoff (covered by an injected-failure test).
+
+### Metrics
+
+Served on `--metrics-bind-address` alongside the controller-runtime metrics,
+prefixed `node_readiness_provider_`:
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `node_condition_writes_total` | `condition_type`, `cause` | conditions written (`created`, `transition`, `detail`, `heartbeat`, `removed`) |
+| `node_condition_skips_total` | `condition_type` | evaluations that matched the Node and were not written |
+| `node_status_patches_total` | `result` | `success`, `conflict`, `too_many_requests`, `error` |
+| `taint_removals_total` | `result` | standalone-mode taint removals: `success`, `stale`, `error` |
+| `check_nodes` | `check`, `condition_type`, `state` | selected nodes `satisfied` / `unsatisfied` per check |
+| `check_accepted` | `check`, `condition_type` | 1 when the check is Accepted |
+
+A healthy steady state shows `node_condition_skips_total` rising and
+`node_condition_writes_total` flat.
 
 ```
 $ kubectl get nrcheck

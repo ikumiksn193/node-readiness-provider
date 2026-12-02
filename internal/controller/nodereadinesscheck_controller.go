@@ -23,6 +23,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -35,6 +36,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
+	"github.com/ikumiksn193/node-readiness-provider/internal/metrics"
 )
 
 // maxUnsatisfiedNodesListed caps status.unsatisfiedNodes.
@@ -160,6 +162,14 @@ func (r *NodeReadinessCheckReconciler) Reconcile(ctx context.Context, req ctrl.R
 	newStatus.UnsatisfiedNodes = unsatisfied
 	meta.SetStatusCondition(&newStatus.Conditions, accepted)
 
+	metrics.CheckNodes.WithLabelValues(check.Name, check.Spec.ConditionType, "satisfied").Set(float64(satisfied))
+	metrics.CheckNodes.WithLabelValues(check.Name, check.Spec.ConditionType, "unsatisfied").Set(float64(len(nodes.Items) - int(satisfied)))
+	acceptedValue := 0.0
+	if accepted.Status == metav1.ConditionTrue {
+		acceptedValue = 1
+	}
+	metrics.CheckAccepted.WithLabelValues(check.Name, check.Spec.ConditionType).Set(acceptedValue)
+
 	if !statusEqual(&check.Status, newStatus) {
 		orig := check.DeepCopy()
 		check.Status = *newStatus
@@ -204,6 +214,9 @@ func (r *NodeReadinessCheckReconciler) finalize(ctx context.Context, check *read
 		removed++
 	}
 	logf.FromContext(ctx).Info("removed condition from nodes before deletion", "check", check.Name, "conditionType", condType, "nodes", removed)
+
+	metrics.CheckNodes.DeletePartialMatch(prometheus.Labels{"check": check.Name})
+	metrics.CheckAccepted.DeletePartialMatch(prometheus.Labels{"check": check.Name})
 
 	orig := check.DeepCopy()
 	controllerutil.RemoveFinalizer(check, Finalizer)

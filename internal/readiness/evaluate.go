@@ -70,7 +70,9 @@ func EvaluateCSIDriver(csiNode *storagev1.CSINode, driver string) Result {
 // EvaluateDaemonSet returns True when a pod owned by ds is Ready on node.
 // pods must be the pods scheduled to node (any namespace); pods not owned by
 // ds are ignored. ds may be nil when the DaemonSet does not exist.
-func EvaluateDaemonSet(ds *appsv1.DaemonSet, node *corev1.Node, pods []corev1.Pod) Result {
+// notTargeted decides the result for nodes the DaemonSet does not target; the
+// empty value behaves as NotTargetedSatisfied.
+func EvaluateDaemonSet(ds *appsv1.DaemonSet, node *corev1.Node, pods []corev1.Pod, notTargeted readinessv1alpha1.NotTargetedPolicy) Result {
 	if ds == nil {
 		return Result{
 			Status:  corev1.ConditionFalse,
@@ -89,6 +91,13 @@ func EvaluateDaemonSet(ds *appsv1.DaemonSet, node *corev1.Node, pods []corev1.Po
 		}
 	}
 	if !targets {
+		if notTargeted == readinessv1alpha1.NotTargetedUnsatisfied {
+			return Result{
+				Status:  corev1.ConditionFalse,
+				Reason:  readinessv1alpha1.ReasonDaemonSetNotTargetingNode,
+				Message: fmt.Sprintf("DaemonSet %s does not target this node and onNodeNotTargeted=Unsatisfied", ref),
+			}
+		}
 		return Result{
 			Status:  corev1.ConditionTrue,
 			Reason:  readinessv1alpha1.ReasonDaemonSetNotTargetingNode,
