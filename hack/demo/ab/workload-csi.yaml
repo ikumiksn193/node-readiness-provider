@@ -1,0 +1,39 @@
+# Ten replicas that mount a secrets-store CSI volume, pinned to the worker.
+# No secrets provider is installed, so after the driver registers the mount
+# fails with "provider not found" in BOTH scenarios; the race we measure is the
+# earlier error "driver name secrets-store.csi.k8s.io not found in the list of
+# registered CSI drivers", which only happens when a pod lands before the
+# driver has registered with the kubelet.
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: demo-secrets
+spec:
+  provider: aws
+  parameters:
+    objects: |
+      - objectName: demo/secret
+        objectType: secretsmanager
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+spec:
+  replicas: 10
+  selector: {matchLabels: {app: app}}
+  template:
+    metadata: {labels: {app: app}}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: nrp-ab-worker}
+      containers:
+        - name: app
+          image: registry.k8s.io/pause:3.10
+          volumeMounts:
+            - {name: secrets, mountPath: /mnt/secrets, readOnly: true}
+      volumes:
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes: {secretProviderClass: demo-secrets}

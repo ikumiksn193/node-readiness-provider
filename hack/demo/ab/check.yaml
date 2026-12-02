@@ -1,0 +1,14 @@
+apiVersion: readiness.ikumiksn193.github.io/v1alpha1
+kind: NodeReadinessCheck
+metadata:
+  name: secrets-store-csi-registered
+spec:
+  conditionType: readiness.ikumiksn193.github.io/SecretsStoreCSIReady
+  csiDriver:
+    name: secrets-store.csi.k8s.io
+  nodeSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+  removeTaint:
+    key: readiness.ikumiksn193.github.io/secrets-store-not-ready
+    effect: NoSchedule

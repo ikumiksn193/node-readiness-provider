@@ -1,0 +1,8 @@
+# Baseline: the worker registers with no startup taint, so the scheduler may
+# place workload pods on it the moment kubelet reports Ready.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: nrp-ab
+nodes:
+  - role: control-plane
+  - role: worker
