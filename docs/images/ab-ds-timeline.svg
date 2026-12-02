@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" font-family="ui-monospace,Menlo,monospace" font-size="13">
+<rect width="900" height="340" fill="#0d1117"/>
+<text x="20" y="28" fill="#e6edf3" font-size="16" font-weight="bold">Node Ready ≠ agent ready: application pods vs. node-agent DaemonSet Ready</text>
+<text x="20" y="48" fill="#8b949e">seconds after the workload was applied →</text>
+<line x1="190.0" y1="60" x2="190.0" y2="310" stroke="#30363d"/>
+<text x="190.0" y="326" fill="#8b949e" text-anchor="middle">0</text>
+<line x1="301.7" y1="60" x2="301.7" y2="310" stroke="#30363d"/>
+<text x="301.7" y="326" fill="#8b949e" text-anchor="middle">5</text>
+<line x1="413.3" y1="60" x2="413.3" y2="310" stroke="#30363d"/>
+<text x="413.3" y="326" fill="#8b949e" text-anchor="middle">10</text>
+<line x1="525.0" y1="60" x2="525.0" y2="310" stroke="#30363d"/>
+<text x="525.0" y="326" fill="#8b949e" text-anchor="middle">15</text>
+<line x1="636.7" y1="60" x2="636.7" y2="310" stroke="#30363d"/>
+<text x="636.7" y="326" fill="#8b949e" text-anchor="middle">20</text>
+<line x1="748.3" y1="60" x2="748.3" y2="310" stroke="#30363d"/>
+<text x="748.3" y="326" fill="#8b949e" text-anchor="middle">25</text>
+<line x1="860.0" y1="60" x2="860.0" y2="310" stroke="#30363d"/>
+<text x="860.0" y="326" fill="#8b949e" text-anchor="middle">30</text>
+<text x="20" y="120" fill="#e6edf3" font-weight="bold">before (no gate)</text>
+<line x1="703.7" y1="87" x2="703.7" y2="149" stroke="#3fb950" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="707.7" y="97" fill="#3fb950">node-agent Ready (+23s)</text>
+<circle cx="190.0" cy="105" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="110" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="115" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="120" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="125" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="105" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="110" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="115" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="120" r="4" fill="#f85149"/>
+<circle cx="190.0" cy="125" r="4" fill="#f85149"/>
+<text x="198.0" y="145" fill="#c9d1d9">10 pods scheduled at +0s</text>
+<text x="860" y="163" fill="#f85149" font-size="12" text-anchor="end">✘ 10/10 pods ran unobserved, 227 pod-seconds total</text>
+<text x="20" y="250" fill="#e6edf3" font-weight="bold">after (gate)</text>
+<line x1="681.3" y1="217" x2="681.3" y2="279" stroke="#3fb950" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="685.3" y="227" fill="#3fb950">node-agent Ready (+22s)</text>
+<circle cx="681.3" cy="235" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="240" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="245" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="250" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="255" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="235" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="240" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="245" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="250" r="4" fill="#58a6ff"/>
+<circle cx="681.3" cy="255" r="4" fill="#58a6ff"/>
+<text x="689.3" y="275" fill="#c9d1d9">10 pods scheduled at +22s</text>
+<text x="860" y="293" fill="#3fb950" font-size="12" text-anchor="end">✔ 0/10 pods ran unobserved, 0 pod-seconds total</text>
+<text x="860" y="326" fill="#8b949e" text-anchor="end" font-size="11">● pod scheduled   ● red = scheduled before the dependency was ready</text>
+</svg>

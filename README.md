@@ -12,13 +12,41 @@ DaemonSet pod Ready) and the controller writes the answer to
 
 When a node joins, kubelet marks it `Ready` as soon as the container runtime and
 network are up. It does not wait for the CSI drivers, monitoring agents or
-security daemons your workloads need, so pods are scheduled into a window where:
+security daemons your workloads need, so the scheduler fills the node during a
+window where those are still starting:
 
-- a pod mounting a `SecretProviderClass` volume fails with
-  `driver name secrets-store.csi.k8s.io not found in the list of registered CSI drivers`
-  and sits in `ContainerCreating` back-off until the driver registers;
-- a Deployment starts before the monitoring DaemonSet is Ready and the first
-  minutes of the workload are not observed.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as kubelet (new node)
+    participant S as scheduler
+    participant App as application pods
+    participant D as CSI driver / node agent (DaemonSet)
+    K->>S: Node Ready=True
+    S->>App: bind 10 pods to node
+    Note over App,D: race window: pods already on the node,<br/>driver / agent still starting
+    App--xK: MountVolume: driver not registered (FailedMount ×N)
+    D->>K: register / become Ready (+10–30 s)
+    K->>App: retry succeeds, pods finally start
+```
+
+Both halves of that race were reproduced on kind with the upstream Secrets
+Store CSI driver and a 20-second-startup node agent, then re-run with this
+controller holding a startup taint until the dependency was actually there
+(`hack/demo/ab/`, real timestamps):
+
+![CSI race, before and after](docs/images/ab-csi-timeline.svg)
+
+![Agent race, before and after](docs/images/ab-ds-timeline.svg)
+
+| | before (no gate) | after (startup taint + this controller) |
+| --- | --- | --- |
+| pods bound to the new node | the same second the workload was applied | the same second the dependency became ready |
+| `FailedMount` "driver … not found in the list of registered CSI drivers" | 40–50 events on 10/10 pods | 0 |
+| application pods running before the node agent was Ready | 10/10, 227 pod-seconds unobserved | 0/10, 0 |
+
+Animated replays of the same runs: [CSI](docs/images/ab-csi-replay.svg) ·
+[node agent](docs/images/ab-ds-replay.svg).
 
 The usual answer is a *startup taint* (`--register-with-taints`, Karpenter
 `startupTaints`) that somebody removes later. Today that "somebody" is either a
@@ -26,6 +54,28 @@ per-driver goroutine inside each CSI driver (EBS, EFS, FSx ... each with its own
 copy and its own bugs) or a controller each platform team writes itself.
 node-readiness-controller consumes conditions but ships no source for these two
 signals; this project is that source.
+
+## How the pieces fit
+
+```mermaid
+flowchart LR
+    subgraph facts["what is true on the node"]
+        CSINode["CSINode.spec.drivers"]
+        DSPod["DaemonSet pod Ready"]
+    end
+    NRC_check["NodeReadinessCheck<br/>(this project: what to watch,<br/>which condition to write)"]
+    Provider["node-readiness-provider"]
+    Cond["Node condition<br/>readiness.example/SecretsStoreCSIReady=True"]
+    Rule["NodeReadinessRule<br/>(kubernetes-sigs/node-readiness-controller:<br/>which conditions gate scheduling)"]
+    Taint["startup taint added / removed"]
+    Sched["kube-scheduler"]
+    CSINode --> Provider
+    DSPod --> Provider
+    NRC_check --> Provider
+    Provider --> Cond
+    Cond --> Rule --> Taint --> Sched
+    Provider -. "standalone mode:<br/>removeTaint" .-> Taint
+```
 
 ## API
 

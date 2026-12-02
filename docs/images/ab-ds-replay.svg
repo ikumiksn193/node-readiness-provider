@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" font-family="ui-monospace,Menlo,monospace" font-size="12">
+<rect width="960" height="420" rx="8" fill="#0d1117"/>
+<text x="20" y="26" fill="#e6edf3" font-size="15" font-weight="bold">Node Ready ≠ agent ready: application pods vs. node-agent DaemonSet Ready</text>
+<text x="940" y="26" fill="#8b949e" text-anchor="end">replay, 1 real second = 0.5s</text>
+<text x="20" y="56" fill="#8b949e">$ kubectl get pods -w   <tspan fill="#e6edf3" font-weight="bold">[before: no gate]</tspan></text>
+<text x="20" y="80" fill="#8b949e">t = <tspan fill="#e6edf3">+0s</tspan> after apply</text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+1s<set attributeName="opacity" to="1" begin="1.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+2s<set attributeName="opacity" to="1" begin="1.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+3s<set attributeName="opacity" to="1" begin="2.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+4s<set attributeName="opacity" to="1" begin="2.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+5s<set attributeName="opacity" to="1" begin="3.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+6s<set attributeName="opacity" to="1" begin="3.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+7s<set attributeName="opacity" to="1" begin="4.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+8s<set attributeName="opacity" to="1" begin="4.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+9s<set attributeName="opacity" to="1" begin="5.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+10s<set attributeName="opacity" to="1" begin="5.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+11s<set attributeName="opacity" to="1" begin="6.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+12s<set attributeName="opacity" to="1" begin="6.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+13s<set attributeName="opacity" to="1" begin="7.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+14s<set attributeName="opacity" to="1" begin="7.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+15s<set attributeName="opacity" to="1" begin="8.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+16s<set attributeName="opacity" to="1" begin="8.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+17s<set attributeName="opacity" to="1" begin="9.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+18s<set attributeName="opacity" to="1" begin="9.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+19s<set attributeName="opacity" to="1" begin="10.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+20s<set attributeName="opacity" to="1" begin="10.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+21s<set attributeName="opacity" to="1" begin="11.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+22s<set attributeName="opacity" to="1" begin="11.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+23s<set attributeName="opacity" to="1" begin="12.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+24s<set attributeName="opacity" to="1" begin="12.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+25s<set attributeName="opacity" to="1" begin="13.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+26s<set attributeName="opacity" to="1" begin="13.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+27s<set attributeName="opacity" to="1" begin="14.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="20" y="104" fill="#3fb950" opacity="0">✔ node-agent Ready  (+23s)<set attributeName="opacity" to="1" begin="12.00s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="126" fill="#8b949e" opacity="0.5">app-559c5c9686-9gg65     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="126" fill="#f85149" opacity="0">app-559c5c9686-9gg65     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="144" fill="#8b949e" opacity="0.5">app-559c5c9686-b6ptk     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="144" fill="#f85149" opacity="0">app-559c5c9686-b6ptk     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="162" fill="#8b949e" opacity="0.5">app-559c5c9686-jnnc9     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="162" fill="#f85149" opacity="0">app-559c5c9686-jnnc9     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="180" fill="#8b949e" opacity="0.5">app-559c5c9686-kjq72     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="180" fill="#f85149" opacity="0">app-559c5c9686-kjq72     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="198" fill="#8b949e" opacity="0.5">app-559c5c9686-p9wpf     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="198" fill="#f85149" opacity="0">app-559c5c9686-p9wpf     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="216" fill="#8b949e" opacity="0.5">app-559c5c9686-pw2j9     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="216" fill="#f85149" opacity="0">app-559c5c9686-pw2j9     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="234" fill="#8b949e" opacity="0.5">app-559c5c9686-q5m56     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="234" fill="#f85149" opacity="0">app-559c5c9686-q5m56     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="252" fill="#8b949e" opacity="0.5">app-559c5c9686-qwbk8     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="252" fill="#f85149" opacity="0">app-559c5c9686-qwbk8     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="270" fill="#8b949e" opacity="0.5">app-559c5c9686-sgx7w     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="270" fill="#f85149" opacity="0">app-559c5c9686-sgx7w     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="288" fill="#8b949e" opacity="0.5">app-559c5c9686-swrjk     Pending<set attributeName="opacity" to="0" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="288" fill="#f85149" opacity="0">app-559c5c9686-swrjk     Running (agent not Ready yet) ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="20" y="320" fill="#f85149" font-weight="bold" opacity="0">10/10 pods ran unobserved, 227 pod-seconds total<set attributeName="opacity" to="1" begin="13.50s" end="16.00s" repeatCount="indefinite"/></text>
+<line x1="480" y1="44" x2="480" y2="400" stroke="#30363d"/>
+<text x="500" y="56" fill="#8b949e">$ kubectl get pods -w   <tspan fill="#e6edf3" font-weight="bold">[after: startup taint + node-readiness-provider]</tspan></text>
+<text x="500" y="80" fill="#8b949e">t = <tspan fill="#e6edf3">+0s</tspan> after apply</text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+1s<set attributeName="opacity" to="1" begin="1.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+2s<set attributeName="opacity" to="1" begin="1.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+3s<set attributeName="opacity" to="1" begin="2.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+4s<set attributeName="opacity" to="1" begin="2.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+5s<set attributeName="opacity" to="1" begin="3.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+6s<set attributeName="opacity" to="1" begin="3.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+7s<set attributeName="opacity" to="1" begin="4.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+8s<set attributeName="opacity" to="1" begin="4.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+9s<set attributeName="opacity" to="1" begin="5.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+10s<set attributeName="opacity" to="1" begin="5.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+11s<set attributeName="opacity" to="1" begin="6.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+12s<set attributeName="opacity" to="1" begin="6.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+13s<set attributeName="opacity" to="1" begin="7.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+14s<set attributeName="opacity" to="1" begin="7.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+15s<set attributeName="opacity" to="1" begin="8.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+16s<set attributeName="opacity" to="1" begin="8.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+17s<set attributeName="opacity" to="1" begin="9.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+18s<set attributeName="opacity" to="1" begin="9.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+19s<set attributeName="opacity" to="1" begin="10.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+20s<set attributeName="opacity" to="1" begin="10.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+21s<set attributeName="opacity" to="1" begin="11.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+22s<set attributeName="opacity" to="1" begin="11.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+23s<set attributeName="opacity" to="1" begin="12.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+24s<set attributeName="opacity" to="1" begin="12.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+25s<set attributeName="opacity" to="1" begin="13.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+26s<set attributeName="opacity" to="1" begin="13.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+27s<set attributeName="opacity" to="1" begin="14.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="500" y="104" fill="#3fb950" opacity="0">✔ node-agent Ready  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="126" fill="#8b949e" opacity="0.5">app-559c5c9686-4nwsh     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="126" fill="#58a6ff" opacity="0">app-559c5c9686-4nwsh     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="144" fill="#8b949e" opacity="0.5">app-559c5c9686-82vwd     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="144" fill="#58a6ff" opacity="0">app-559c5c9686-82vwd     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="162" fill="#8b949e" opacity="0.5">app-559c5c9686-csjjx     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="162" fill="#58a6ff" opacity="0">app-559c5c9686-csjjx     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="180" fill="#8b949e" opacity="0.5">app-559c5c9686-dmvw5     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="180" fill="#58a6ff" opacity="0">app-559c5c9686-dmvw5     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="198" fill="#8b949e" opacity="0.5">app-559c5c9686-hfcfd     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="198" fill="#58a6ff" opacity="0">app-559c5c9686-hfcfd     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="216" fill="#8b949e" opacity="0.5">app-559c5c9686-j927f     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="216" fill="#58a6ff" opacity="0">app-559c5c9686-j927f     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="234" fill="#8b949e" opacity="0.5">app-559c5c9686-qhxw9     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="234" fill="#58a6ff" opacity="0">app-559c5c9686-qhxw9     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="252" fill="#8b949e" opacity="0.5">app-559c5c9686-qx88f     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="252" fill="#58a6ff" opacity="0">app-559c5c9686-qx88f     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="270" fill="#8b949e" opacity="0.5">app-559c5c9686-rswr9     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="270" fill="#58a6ff" opacity="0">app-559c5c9686-rswr9     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="288" fill="#8b949e" opacity="0.5">app-559c5c9686-vqkc2     Pending<set attributeName="opacity" to="0" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="288" fill="#58a6ff" opacity="0">app-559c5c9686-vqkc2     Running ✔  (+22s)<set attributeName="opacity" to="1" begin="11.50s" end="16.00s" repeatCount="indefinite"/></text>
+<text x="500" y="320" fill="#3fb950" font-weight="bold" opacity="0">0/10 pods ran unobserved, 0 pod-seconds total<set attributeName="opacity" to="1" begin="13.50s" end="16.00s" repeatCount="indefinite"/></text>
+<rect width="960" height="420" fill="#0d1117" opacity="0"><animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.98;0.99;1" dur="16.00s" repeatCount="indefinite"/></rect>
+</svg>

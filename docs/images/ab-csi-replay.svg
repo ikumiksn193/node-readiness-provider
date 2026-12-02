@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" font-family="ui-monospace,Menlo,monospace" font-size="12">
+<rect width="960" height="420" rx="8" fill="#0d1117"/>
+<text x="20" y="26" fill="#e6edf3" font-size="15" font-weight="bold">Node Ready ≠ CSI driver ready: pods vs. secrets-store.csi.k8s.io registration</text>
+<text x="940" y="26" fill="#8b949e" text-anchor="end">replay, 1 real second = 0.5s</text>
+<text x="20" y="56" fill="#8b949e">$ kubectl get pods -w   <tspan fill="#e6edf3" font-weight="bold">[before: no gate]</tspan></text>
+<text x="20" y="80" fill="#8b949e">t = <tspan fill="#e6edf3">+0s</tspan> after apply</text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+1s<set attributeName="opacity" to="1" begin="1.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+2s<set attributeName="opacity" to="1" begin="1.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+3s<set attributeName="opacity" to="1" begin="2.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+4s<set attributeName="opacity" to="1" begin="2.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+5s<set attributeName="opacity" to="1" begin="3.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+6s<set attributeName="opacity" to="1" begin="3.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+7s<set attributeName="opacity" to="1" begin="4.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+8s<set attributeName="opacity" to="1" begin="4.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+9s<set attributeName="opacity" to="1" begin="5.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+10s<set attributeName="opacity" to="1" begin="5.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="50" y="80" fill="#e6edf3" opacity="0">+11s<set attributeName="opacity" to="1" begin="6.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="20" y="104" fill="#3fb950" opacity="0">✔ CSI driver registered  (+7s)<set attributeName="opacity" to="1" begin="4.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="126" fill="#8b949e" opacity="0.5">app-d4588c9c-424dt       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="126" fill="#f85149" opacity="0">app-d4588c9c-424dt       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="144" fill="#8b949e" opacity="0.5">app-d4588c9c-4fgj9       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="144" fill="#f85149" opacity="0">app-d4588c9c-4fgj9       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="162" fill="#8b949e" opacity="0.5">app-d4588c9c-958t9       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="162" fill="#f85149" opacity="0">app-d4588c9c-958t9       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="180" fill="#8b949e" opacity="0.5">app-d4588c9c-ggjlj       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="180" fill="#f85149" opacity="0">app-d4588c9c-ggjlj       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="198" fill="#8b949e" opacity="0.5">app-d4588c9c-lqdrb       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="198" fill="#f85149" opacity="0">app-d4588c9c-lqdrb       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="216" fill="#8b949e" opacity="0.5">app-d4588c9c-mtrlp       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="216" fill="#f85149" opacity="0">app-d4588c9c-mtrlp       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="234" fill="#8b949e" opacity="0.5">app-d4588c9c-pq5dd       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="234" fill="#f85149" opacity="0">app-d4588c9c-pq5dd       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="252" fill="#8b949e" opacity="0.5">app-d4588c9c-rlxfb       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="252" fill="#f85149" opacity="0">app-d4588c9c-rlxfb       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="270" fill="#8b949e" opacity="0.5">app-d4588c9c-s6pfz       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="270" fill="#f85149" opacity="0">app-d4588c9c-s6pfz       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="288" fill="#8b949e" opacity="0.5">app-d4588c9c-vt7dj       Pending<set attributeName="opacity" to="0" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="288" fill="#f85149" opacity="0">app-d4588c9c-vt7dj       ContainerCreating → FailedMount ✘  (+0s)<set attributeName="opacity" to="1" begin="0.50s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="20" y="320" fill="#f85149" font-weight="bold" opacity="0">40 FailedMount (driver not registered) on 10/10 pods<set attributeName="opacity" to="1" begin="5.50s" end="8.00s" repeatCount="indefinite"/></text>
+<line x1="480" y1="44" x2="480" y2="400" stroke="#30363d"/>
+<text x="500" y="56" fill="#8b949e">$ kubectl get pods -w   <tspan fill="#e6edf3" font-weight="bold">[after: startup taint + node-readiness-provider]</tspan></text>
+<text x="500" y="80" fill="#8b949e">t = <tspan fill="#e6edf3">+0s</tspan> after apply</text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+1s<set attributeName="opacity" to="1" begin="1.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+2s<set attributeName="opacity" to="1" begin="1.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+3s<set attributeName="opacity" to="1" begin="2.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+4s<set attributeName="opacity" to="1" begin="2.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+5s<set attributeName="opacity" to="1" begin="3.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+6s<set attributeName="opacity" to="1" begin="3.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+7s<set attributeName="opacity" to="1" begin="4.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+8s<set attributeName="opacity" to="1" begin="4.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+9s<set attributeName="opacity" to="1" begin="5.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+10s<set attributeName="opacity" to="1" begin="5.50s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="530" y="80" fill="#e6edf3" opacity="0">+11s<set attributeName="opacity" to="1" begin="6.00s" dur="0.50s" fill="remove" repeatCount="indefinite"/></text>
+<text x="500" y="104" fill="#3fb950" opacity="0">✔ CSI driver registered  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="126" fill="#8b949e" opacity="0.5">app-d4588c9c-4d9ch       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="126" fill="#58a6ff" opacity="0">app-d4588c9c-4d9ch       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="144" fill="#8b949e" opacity="0.5">app-d4588c9c-5rmtg       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="144" fill="#58a6ff" opacity="0">app-d4588c9c-5rmtg       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="162" fill="#8b949e" opacity="0.5">app-d4588c9c-6j6xj       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="162" fill="#58a6ff" opacity="0">app-d4588c9c-6j6xj       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="180" fill="#8b949e" opacity="0.5">app-d4588c9c-cclls       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="180" fill="#58a6ff" opacity="0">app-d4588c9c-cclls       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="198" fill="#8b949e" opacity="0.5">app-d4588c9c-fwnbh       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="198" fill="#58a6ff" opacity="0">app-d4588c9c-fwnbh       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="216" fill="#8b949e" opacity="0.5">app-d4588c9c-j9mjd       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="216" fill="#58a6ff" opacity="0">app-d4588c9c-j9mjd       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="234" fill="#8b949e" opacity="0.5">app-d4588c9c-jdvhh       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="234" fill="#58a6ff" opacity="0">app-d4588c9c-jdvhh       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="252" fill="#8b949e" opacity="0.5">app-d4588c9c-jq8vv       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="252" fill="#58a6ff" opacity="0">app-d4588c9c-jq8vv       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="270" fill="#8b949e" opacity="0.5">app-d4588c9c-mn7sp       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="270" fill="#58a6ff" opacity="0">app-d4588c9c-mn7sp       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="288" fill="#8b949e" opacity="0.5">app-d4588c9c-rrz8c       Pending<set attributeName="opacity" to="0" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="288" fill="#58a6ff" opacity="0">app-d4588c9c-rrz8c       Running ✔  (+5s)<set attributeName="opacity" to="1" begin="3.00s" end="8.00s" repeatCount="indefinite"/></text>
+<text x="500" y="320" fill="#3fb950" font-weight="bold" opacity="0">0 FailedMount (driver not registered) on 0/10 pods<set attributeName="opacity" to="1" begin="5.50s" end="8.00s" repeatCount="indefinite"/></text>
+<rect width="960" height="420" fill="#0d1117" opacity="0"><animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.98;0.99;1" dur="8.00s" repeatCount="indefinite"/></rect>
+</svg>

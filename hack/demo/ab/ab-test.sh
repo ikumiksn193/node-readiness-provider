@@ -20,7 +20,7 @@ repo=$(cd "$here/../../.." && pwd)
 kind=${KIND:-$(command -v kind || echo "$HOME/go/bin/kind")}
 cluster=nrp-ab
 export KUBECONFIG=${KUBECONFIG_AB:-/tmp/nrp-ab.kubeconfig}
-out=/tmp/nrp-ab-$scenario
+out=/tmp/nrp-ab/csi-$scenario
 mkdir -p "$out"
 ctrl_pid=""
 
