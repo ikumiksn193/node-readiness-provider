@@ -26,11 +26,13 @@ import (
 	// to ensure that exec-entrypoint and run can make use of them.
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/filters"
@@ -62,15 +64,20 @@ func main() {
 	var webhookPort int
 	var enableLeaderElection bool
 	var probeAddr string
-	var heartbeatPeriod time.Duration
+	var heartbeatPeriod, resyncPeriod time.Duration
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
-	flag.DurationVar(&heartbeatPeriod, "heartbeat-period", controller.DefaultHeartbeatPeriod,
-		"Maximum time a managed Node condition may go without being rewritten when unchanged.")
+	flag.DurationVar(&resyncPeriod, "resync-period", controller.DefaultResyncPeriod,
+		"How often every Node is re-evaluated from the informer cache when no event arrives. "+
+			"A resync writes nothing unless the evaluated state differs from the Node.")
+	flag.DurationVar(&heartbeatPeriod, "heartbeat-period", 0,
+		"If positive, rewrite an unchanged managed Node condition once its lastHeartbeatTime is older than this. "+
+			"Disabled by default: node-readiness-controller does not read lastHeartbeatTime, and on a 5,000-node "+
+			"cluster a 5m heartbeat costs ~17 nodes/status writes per second.")
 	flag.BoolVar(&enableLeaderElection, "leader-elect", false,
 		"Enable leader election for controller manager. "+
 			"Enabling this will ensure there is only one active controller manager.")
@@ -164,8 +171,15 @@ func main() {
 	}
 
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
-		Scheme:                 scheme,
-		Cache:                  cache.Options{DefaultTransform: cache.TransformStripManagedFields()},
+		Scheme: scheme,
+		Cache: cache.Options{
+			DefaultTransform: cache.TransformStripManagedFields(),
+			ByObject: map[client.Object]cache.ByObject{
+				// Pods dominate memory on large clusters. Only DaemonSet-owned
+				// pods matter here; see controller.PodCacheByObject.
+				&corev1.Pod{}: controller.PodCacheByObject(),
+			},
+		},
 		Metrics:                metricsServerOptions,
 		WebhookServer:          webhookServer,
 		HealthProbeBindAddress: probeAddr,
@@ -197,6 +211,7 @@ func main() {
 	if err := (&controller.NodeReconciler{
 		Client:          mgr.GetClient(),
 		Recorder:        mgr.GetEventRecorder("node-readiness-provider"),
+		ResyncPeriod:    resyncPeriod,
 		HeartbeatPeriod: heartbeatPeriod,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "node")

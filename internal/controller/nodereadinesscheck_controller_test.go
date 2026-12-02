@@ -31,6 +31,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	controllerconfig "sigs.k8s.io/controller-runtime/pkg/config"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
@@ -54,6 +55,9 @@ const (
 	otherLabel         = "other"
 	fanoutGroupLabel   = "fanout-group"
 	dsFanoutGroupLabel = "ds-fanout-group"
+	testImage          = "busybox"
+	daemonSetKind      = "DaemonSet"
+	appsAPIVersion     = "apps/v1"
 )
 
 var seq int
@@ -102,6 +106,9 @@ func startNodeControllerManager() (context.CancelFunc, <-chan error) {
 		Metrics:                metricsserver.Options{BindAddress: "0"},
 		HealthProbeBindAddress: "0",
 		WebhookServer:          webhook.NewServer(webhook.Options{Port: 0}),
+		Cache: cache.Options{
+			ByObject: map[client.Object]cache.ByObject{&corev1.Pod{}: PodCacheByObject()},
+		},
 		Controller: controllerconfig.Controller{
 			SkipNameValidation: new(true),
 		},
@@ -206,7 +213,34 @@ var _ = Describe("NodeReconciler", func() {
 			Expect(getNodeCondition(nodeName, testCondCSI)).To(BeNil())
 		})
 
+		It("never rewrites an unchanged condition when heartbeats are disabled (default)", func() {
+			nodeName := uniq("nohb-node")
+			createNode(nodeName)
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("nohb-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: testCondCSI,
+					CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: ebsDriver},
+					NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, check)).To(Succeed())
+			reconcileNode(r, nodeName)
+			first := getNodeCondition(nodeName, testCondCSI)
+
+			r.Now = func() metav1.Time { return metav1.NewTime(now.Add(24 * time.Hour)) }
+			reconcileNode(r, nodeName)
+			c := getNodeCondition(nodeName, testCondCSI)
+			Expect(c.LastHeartbeatTime.Time).To(BeTemporally("==", first.LastHeartbeatTime.Time))
+			Expect(c.LastTransitionTime.Time).To(BeTemporally("==", first.LastTransitionTime.Time))
+
+			res, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: nodeName}})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(res.RequeueAfter).To(Equal(DefaultResyncPeriod), "cache-only resync still scheduled")
+		})
+
 		It("does not rewrite an unchanged condition before the heartbeat period", func() {
+			r.HeartbeatPeriod = 5 * time.Minute
 			nodeName := uniq("hb-node")
 			createNode(nodeName)
 			check := &readinessv1alpha1.NodeReadinessCheck{
@@ -243,7 +277,7 @@ var _ = Describe("NodeReconciler", func() {
 					Selector: &metav1.LabelSelector{MatchLabels: map[string]string{appLabel: agentApp}},
 					Template: corev1.PodTemplateSpec{
 						ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{appLabel: agentApp}},
-						Spec:       corev1.PodSpec{Containers: []corev1.Container{{Name: "c", Image: "busybox"}}},
+						Spec:       corev1.PodSpec{Containers: []corev1.Container{{Name: "c", Image: testImage}}},
 					},
 				},
 			}
@@ -267,10 +301,10 @@ var _ = Describe("NodeReconciler", func() {
 				ObjectMeta: metav1.ObjectMeta{
 					Namespace: ds.Namespace, Name: uniq("agent-pod"), Labels: map[string]string{appLabel: agentApp},
 					OwnerReferences: []metav1.OwnerReference{{
-						APIVersion: "apps/v1", Kind: "DaemonSet", Name: ds.Name, UID: ds.UID, Controller: new(true),
+						APIVersion: appsAPIVersion, Kind: daemonSetKind, Name: ds.Name, UID: ds.UID, Controller: new(true),
 					}},
 				},
-				Spec: corev1.PodSpec{NodeName: nodeName, Containers: []corev1.Container{{Name: "c", Image: "busybox"}}},
+				Spec: corev1.PodSpec{NodeName: nodeName, Containers: []corev1.Container{{Name: "c", Image: testImage}}},
 			}
 			Expect(k8sClient.Create(ctx, pod)).To(Succeed())
 			reconcileNode(r, nodeName)
@@ -487,6 +521,75 @@ var _ = Describe("NodeReconciler", func() {
 				g.Expect(condition.Status).To(Equal(corev1.ConditionTrue))
 			}, 10*time.Second).Should(Succeed())
 			stopControllerManager(cancelSecond, secondDone)
+		})
+
+		It("sees DaemonSet pods through the filtered cache only when they carry the DaemonSet label", func() {
+			nodeName := uniq("podcache-node")
+			createNode(nodeName)
+			ds := &appsv1.DaemonSet{
+				ObjectMeta: metav1.ObjectMeta{Namespace: defaultNamespace, Name: uniq("cache-agent")},
+				Spec: appsv1.DaemonSetSpec{
+					Selector: &metav1.LabelSelector{MatchLabels: map[string]string{appLabel: agentApp}},
+					Template: corev1.PodTemplateSpec{
+						ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{appLabel: agentApp}},
+						Spec:       corev1.PodSpec{Containers: []corev1.Container{{Name: "c", Image: testImage}}},
+					},
+				},
+			}
+			Expect(k8sClient.Create(ctx, ds)).To(Succeed())
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("podcache-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: testCondDS,
+					DaemonSet:     &readinessv1alpha1.DaemonSetCheck{Namespace: ds.Namespace, Name: ds.Name},
+					NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, check)).To(Succeed())
+
+			newPod := func(name string, podLabels map[string]string) *corev1.Pod {
+				return &corev1.Pod{
+					ObjectMeta: metav1.ObjectMeta{
+						Namespace: ds.Namespace, Name: name, Labels: podLabels,
+						OwnerReferences: []metav1.OwnerReference{{
+							APIVersion: appsAPIVersion, Kind: daemonSetKind, Name: ds.Name, UID: ds.UID, Controller: new(true),
+						}},
+					},
+					Spec: corev1.PodSpec{NodeName: nodeName, Containers: []corev1.Container{{Name: "c", Image: testImage}}},
+				}
+			}
+			markReady := func(pod *corev1.Pod) {
+				pod.Status.Phase = corev1.PodRunning
+				pod.Status.Conditions = []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}}
+				Expect(k8sClient.Status().Update(ctx, pod)).To(Succeed())
+			}
+
+			By("a Ready pod without pod-template-generation is not in the cache: fail closed")
+			unlabeled := newPod(uniq("unlabeled-agent"), map[string]string{appLabel: agentApp})
+			Expect(k8sClient.Create(ctx, unlabeled)).To(Succeed())
+			markReady(unlabeled)
+
+			cancelMgr, mgrDone := startNodeControllerManager()
+			defer stopControllerManager(cancelMgr, mgrDone)
+			expectNotFound := func(g Gomega) {
+				c := getNodeCondition(nodeName, testCondDS)
+				g.Expect(c).NotTo(BeNil())
+				g.Expect(c.Status).To(Equal(corev1.ConditionFalse))
+				g.Expect(c.Reason).To(Equal(readinessv1alpha1.ReasonDaemonSetPodNotFound))
+			}
+			Eventually(expectNotFound, 10*time.Second).Should(Succeed())
+			Consistently(expectNotFound, 3*time.Second).Should(Succeed())
+
+			By("a Ready pod with the DaemonSet label is observed")
+			labeled := newPod(uniq("labeled-agent"), map[string]string{appLabel: agentApp, DaemonSetPodTemplateGenerationLabel: "1"})
+			Expect(k8sClient.Create(ctx, labeled)).To(Succeed())
+			markReady(labeled)
+			Eventually(func(g Gomega) {
+				c := getNodeCondition(nodeName, testCondDS)
+				g.Expect(c).NotTo(BeNil())
+				g.Expect(c.Status).To(Equal(corev1.ConditionTrue))
+				g.Expect(c.Reason).To(Equal(readinessv1alpha1.ReasonDaemonSetPodReady))
+			}, 10*time.Second).Should(Succeed())
 		})
 	})
 })

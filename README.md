@@ -107,12 +107,22 @@ with fresh state. The controller never adds the taint back.
   whose `nodeSelector` matches, reads `CSINode/<node>` and the DaemonSet pods on
   the node, and writes all resulting conditions in a single strategic-merge
   patch to `nodes/status`.
-- A condition is rewritten only when its status, reason or message changed, or
-  when `lastHeartbeatTime` is older than `--heartbeat-period` (default 5m), to
-  keep node status writes low on large clusters.
+- A condition is rewritten only when its status, reason or message changed.
+  An unchanged condition is never rewritten by default: node-readiness-controller
+  does not read `lastHeartbeatTime`, and a 5m heartbeat on 5,000 nodes costs
+  ~17 `nodes/status` writes per second. Set `--heartbeat-period` for a consumer
+  that detects stale providers. Independently, `--resync-period` (default 10m)
+  re-evaluates every node from the informer cache and writes only on change.
 - Watches on `CSINode`, DaemonSet-owned `Pods` (readiness/phase changes only),
-  `DaemonSets` and `NodeReadinessChecks` fan events back to the affected nodes.
-  Node status heartbeats from kubelet are filtered out.
+  `DaemonSets` and `NodeReadinessChecks` fan events back to the affected nodes
+  only (by each check's `nodeSelector`). Node status heartbeats from kubelet
+  are filtered out.
+- The Pod informer lists and watches only pods carrying the
+  `pod-template-generation` label that the DaemonSet controller sets, and keeps
+  just identity, owner, `spec.nodeName`, phase and conditions. Controller
+  memory therefore scales with DaemonSet pods, not with all pods. A DaemonSet
+  pod that lacks the label is invisible and its check stays `False`
+  (fail-closed).
 - A second reconciler maintains `NodeReadinessCheck.status`
   (`matchingNodes`, `satisfiedNodes`, `unsatisfiedNodes`, `Accepted` condition).
 

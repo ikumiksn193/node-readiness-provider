@@ -47,15 +47,24 @@ import (
 // PodNodeNameIndex is the field index key for pods by spec.nodeName.
 const PodNodeNameIndex = "spec.nodeName"
 
-// DefaultHeartbeatPeriod bounds how long a Node condition may go without a
-// write when nothing changed. Mirrors the node-readiness-controller reporter.
-const DefaultHeartbeatPeriod = 5 * time.Minute
+// DefaultResyncPeriod is how often every Node is re-evaluated from the
+// informer cache when no event arrives. A resync only reads the cache and
+// writes nothing unless the evaluated state differs from the Node.
+const DefaultResyncPeriod = 10 * time.Minute
 
 // NodeReconciler evaluates every NodeReadinessCheck against one Node and
 // writes the resulting conditions to node.status.conditions.
 type NodeReconciler struct {
 	client.Client
-	Recorder        recorder.EventRecorder
+	Recorder recorder.EventRecorder
+	// ResyncPeriod is the cache-only re-evaluation interval. Zero uses
+	// DefaultResyncPeriod.
+	ResyncPeriod time.Duration
+	// HeartbeatPeriod, when positive, rewrites an unchanged condition once its
+	// lastHeartbeatTime is older than this period. Zero disables heartbeats:
+	// an unchanged condition is never rewritten. node-readiness-controller does
+	// not read lastHeartbeatTime, so on large clusters heartbeats are only
+	// write load; enable them for consumers that detect stale providers.
 	HeartbeatPeriod time.Duration
 	// Now is injectable for tests.
 	Now func() metav1.Time
@@ -177,15 +186,35 @@ func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, err
 	}
 
-	// Requeue so heartbeats are refreshed even when no event arrives.
-	return ctrl.Result{RequeueAfter: r.heartbeat()}, nil
+	// Requeue so the node is periodically re-evaluated from the cache even
+	// when no event arrives, and heartbeats (if enabled) are refreshed.
+	return ctrl.Result{RequeueAfter: r.requeueAfter()}, nil
 }
 
-func (r *NodeReconciler) heartbeat() time.Duration {
-	if r.HeartbeatPeriod > 0 {
-		return r.HeartbeatPeriod
+func (r *NodeReconciler) resync() time.Duration {
+	if r.ResyncPeriod > 0 {
+		return r.ResyncPeriod
 	}
-	return DefaultHeartbeatPeriod
+	return DefaultResyncPeriod
+}
+
+// requeueAfter returns the shorter of the resync period and, when enabled,
+// the heartbeat period.
+func (r *NodeReconciler) requeueAfter() time.Duration {
+	d := r.resync()
+	if r.HeartbeatPeriod > 0 && r.HeartbeatPeriod < d {
+		d = r.HeartbeatPeriod
+	}
+	return d
+}
+
+// heartbeatDue reports whether an unchanged condition must be rewritten to
+// refresh lastHeartbeatTime. Always false when heartbeats are disabled.
+func (r *NodeReconciler) heartbeatDue(cur *corev1.NodeCondition, now metav1.Time) bool {
+	if r.HeartbeatPeriod <= 0 {
+		return false
+	}
+	return now.Sub(cur.LastHeartbeatTime.Time) >= r.HeartbeatPeriod
 }
 
 func (r *NodeReconciler) now() metav1.Time {
@@ -256,10 +285,10 @@ func (r *NodeReconciler) patchConditions(
 			}
 		case cur.Reason != d.Reason || cur.Message != d.Message:
 			d.LastTransitionTime = cur.LastTransitionTime
-		case now.Sub(cur.LastHeartbeatTime.Time) >= r.heartbeat():
+		case r.heartbeatDue(cur, now):
 			d.LastTransitionTime = cur.LastTransitionTime
 		default:
-			continue // unchanged and heartbeat fresh
+			continue // unchanged; heartbeats disabled or still fresh
 		}
 		toWrite = append(toWrite, d)
 	}
