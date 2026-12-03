@@ -21,9 +21,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"golang.org/x/sync/errgroup"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -45,6 +47,10 @@ const maxUnsatisfiedNodesListed = 20
 // Finalizer guards deletion so the managed Node condition is removed from
 // every node before the NodeReadinessCheck disappears.
 const Finalizer = "readiness.ikumiksn193.github.io/cleanup-node-conditions"
+
+// finalizeConcurrency bounds parallel nodes/status patches during finalizer
+// cleanup. API Priority and Fairness takes care of server-side throttling.
+const finalizeConcurrency = 32
 
 // statusResyncPeriod is how often the per-check summary is recomputed when no
 // spec change happens. Node condition changes are not watched here on purpose:
@@ -220,18 +226,28 @@ func (r *NodeReadinessCheckReconciler) finalize(ctx context.Context, check *read
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	removed := 0
+	// Patch nodes concurrently: on large clusters a serial pass would block
+	// this controller's single worker for minutes.
+	var removed atomic.Int32
+	group, groupCtx := errgroup.WithContext(ctx)
+	group.SetLimit(finalizeConcurrency)
 	for i := range nodes.Items {
 		node := &nodes.Items[i]
 		if findNodeCondition(node.Status.Conditions, condType) == nil {
 			continue
 		}
-		if err := r.Status().Patch(ctx, node, client.RawPatch(types.StrategicMergePatchType, data)); err != nil {
-			return ctrl.Result{}, fmt.Errorf("removing condition %s from node %s: %w", condType, node.Name, err)
-		}
-		removed++
+		group.Go(func() error {
+			if err := r.Status().Patch(groupCtx, node, client.RawPatch(types.StrategicMergePatchType, data)); err != nil {
+				return fmt.Errorf("removing condition %s from node %s: %w", condType, node.Name, err)
+			}
+			removed.Add(1)
+			return nil
+		})
 	}
-	logf.FromContext(ctx).Info("removed condition from nodes before deletion", "check", check.Name, "conditionType", condType, "nodes", removed)
+	if err := group.Wait(); err != nil {
+		return ctrl.Result{}, err
+	}
+	logf.FromContext(ctx).Info("removed condition from nodes before deletion", "check", check.Name, "conditionType", condType, "nodes", removed.Load())
 
 	return r.releaseFinalizer(ctx, check)
 }

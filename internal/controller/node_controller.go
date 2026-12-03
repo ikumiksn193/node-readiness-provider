@@ -82,7 +82,11 @@ type NodeReconciler struct {
 	Now func() metav1.Time
 }
 
-// +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch;patch
+// NOTE: patch on nodes (spec, for removeTaint) is intentionally NOT part of
+// the generated role; it lives in config/rbac/taint_removal_role.yaml so that
+// installations that never use removeTaint can drop the cluster-wide
+// node-spec write permission by commenting two lines in the kustomization.
+// +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=nodes/status,verbs=patch
 // +kubebuilder:rbac:groups="",resources=pods,verbs=get;list;watch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch

@@ -9,6 +9,12 @@ resources:
 - role_binding.yaml
 - leader_election_role.yaml
 - leader_election_role_binding.yaml
+# The following grant node (spec) patch, used ONLY by the standalone
+# removeTaint feature. Comment them out if node-readiness-controller (or
+# nothing) manages your taints — the controller then has no write access to
+# node spec at all.
+- taint_removal_role.yaml
+- taint_removal_role_binding.yaml
 # The following RBAC configurations are used to protect
 # the metrics endpoint with authn/authz. These configurations
 # ensure that only authorized users and service accounts

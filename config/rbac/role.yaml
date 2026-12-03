@@ -8,10 +8,10 @@ rules:
   - ""
   resources:
   - nodes
+  - pods
   verbs:
   - get
   - list
-  - patch
   - watch
 - apiGroups:
   - ""
@@ -19,14 +19,6 @@ rules:
   - nodes/status
   verbs:
   - patch
-- apiGroups:
-  - ""
-  resources:
-  - pods
-  verbs:
-  - get
-  - list
-  - watch
 - apiGroups:
   - apps
   resources:
