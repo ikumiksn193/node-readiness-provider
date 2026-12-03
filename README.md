@@ -8,6 +8,10 @@ DaemonSet pod Ready) and the controller writes the answer to
 (KEP-5233) then gates scheduling on that condition. On clusters without it,
 `removeTaint` lets this controller remove a startup taint itself.
 
+![A new node is like a new store: without a gate apps enter before the storage driver and the security agent are ready and fail; with node-readiness-provider a PREPARING sign holds them until everything is checked](docs/images/story.svg)
+
+*日本語版: [story-ja.svg](docs/images/story-ja.svg)*
+
 ## Why
 
 When a node joins, kubelet marks it `Ready` as soon as the container runtime and

@@ -340,15 +340,15 @@ def story_figure(out, lang="en"):
     def r1(x, y):
         node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, False, False, sign=T["preparing"], sign_color=AMBER, sign_bg=AMBER_BG)
         apps(x + 46, y + 134, 10, MUTED, "#fff")
-        s.text(x + NW / 2, y + 160, T["pods_wait"], size=10.5, fill=MUTED, anchor="middle")
+        s.text(x + 46 + 10 * 14 + 8, y + 143, T["pods_wait"], size=10.5, fill=MUTED)
 
     def r2(x, y):
         node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, True, True, sign=T["preparing"], sign_color=AMBER, sign_bg=AMBER_BG)
         apps(x + 46, y + 134, 10, MUTED, "#fff")
         # the controller "inspector" badge, beside the node, pointing into it
-        s.rect(x + NW - 70, y - 26, 96, 24, fill=BLUE_BG, stroke=BLUE, rx=12)
-        s.text(x + NW - 22, y - 10, "provider ✔✔", size=11, fill=BLUE, weight="bold", anchor="middle")
-        s.arrow(x + NW - 40, y - 2, x + NW - 40, y + 30, color=BLUE)
+        s.rect(x + NW - 100, y - 26, 96, 24, fill=BLUE_BG, stroke=BLUE, rx=12)
+        s.text(x + NW - 52, y - 10, "provider ✔✔", size=11, fill=BLUE, weight="bold", anchor="middle")
+        s.arrow(x + NW - 70, y - 2, x + NW - 70, y + 30, color=BLUE)
 
     def r3(x, y):
         node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, True, True, sign=T["open"], sign_color=GREEN, sign_bg=GREEN_BG)
