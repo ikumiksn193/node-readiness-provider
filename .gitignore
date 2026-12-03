@@ -28,3 +28,8 @@ go.work
 
 # Kubeconfig might contain secrets
 *.kubeconfig
+
+# Claude Code local notes (not part of the published project)
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
