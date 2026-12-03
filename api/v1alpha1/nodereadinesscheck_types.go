@@ -31,6 +31,7 @@ type CSIDriverCheck struct {
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`
 	Name string `json:"name"`
 }
 
@@ -41,6 +42,7 @@ type DaemonSetCheck struct {
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
 	Namespace string `json:"namespace"`
 
 	// name of the DaemonSet.
@@ -48,6 +50,7 @@ type DaemonSetCheck struct {
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`
 	Name string `json:"name"`
 
 	// onNodeNotTargeted controls the result for nodes that the DaemonSet does
@@ -80,11 +83,13 @@ const (
 
 // TaintReference identifies a taint by key and effect.
 type TaintReference struct {
-	// key of the taint.
+	// key of the taint. A qualified name with an optional DNS-subdomain prefix,
+	// for example "example.com/agent-not-ready".
 	//
 	// +required
 	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:MaxLength=317
+	// +kubebuilder:validation:Pattern=`^([a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$`
 	Key string `json:"key"`
 
 	// effect of the taint. One of NoSchedule, PreferNoSchedule, NoExecute.
@@ -108,7 +113,7 @@ type NodeReadinessCheckSpec struct {
 	//
 	// +required
 	// +kubebuilder:validation:MinLength=3
-	// +kubebuilder:validation:MaxLength=316
+	// +kubebuilder:validation:MaxLength=317
 	// +kubebuilder:validation:XValidation:rule="size(self.split('/')) == 2",message="conditionType must be in the form prefix/name"
 	// +kubebuilder:validation:XValidation:rule="self.split('/')[0].size() <= 253 && self.split('/')[0].matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$')",message="conditionType prefix must be a DNS subdomain"
 	// +kubebuilder:validation:XValidation:rule="self.split('/')[1].size() <= 63 && self.split('/')[1].matches('^[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$')",message="conditionType name must be a qualified name (alphanumeric, '-', '_', '.')"

@@ -908,6 +908,20 @@ var _ = Describe("NodeReadinessCheck CRD validation", func() {
 		Expect(k8sClient.Create(ctx, c)).NotTo(Succeed())
 	})
 
+	It("rejects malformed referenced names", func() {
+		bad := []readinessv1alpha1.NodeReadinessCheckSpec{
+			{ConditionType: testCondCSI, CSIDriver: &readinessv1alpha1.CSIDriverCheck{Name: "NOT A DNS NAME!"}},
+			{ConditionType: testCondDS, DaemonSet: &readinessv1alpha1.DaemonSetCheck{Namespace: "Bad_NS", Name: "agent"}},
+			{ConditionType: testCondDS, DaemonSet: &readinessv1alpha1.DaemonSetCheck{Namespace: "monitoring", Name: "agent..x"}},
+			{ConditionType: testCondCSI, CSIDriver: &readinessv1alpha1.CSIDriverCheck{Name: ebsDriver},
+				RemoveTaint: &readinessv1alpha1.TaintReference{Key: "bad key!", Effect: corev1.TaintEffectNoSchedule}},
+		}
+		for i, spec := range bad {
+			c := &readinessv1alpha1.NodeReadinessCheck{ObjectMeta: metav1.ObjectMeta{Name: uniq("bad-name")}, Spec: spec}
+			Expect(k8sClient.Create(ctx, c)).NotTo(Succeed(), "case %d must be rejected", i)
+		}
+	})
+
 	It("rejects no check kind", func() {
 		c := &readinessv1alpha1.NodeReadinessCheck{
 			ObjectMeta: metav1.ObjectMeta{Name: uniq("bad")},

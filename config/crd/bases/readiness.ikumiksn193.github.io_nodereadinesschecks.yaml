@@ -64,7 +64,7 @@ spec:
                   "readiness.example.com/SecretsStoreCSIReady".
                   It must be a qualified name with a DNS-subdomain prefix. Prefixes owned by
                   Kubernetes ("kubernetes.io", "k8s.io" and their subdomains) are rejected.
-                maxLength: 316
+                maxLength: 317
                 minLength: 3
                 type: string
                 x-kubernetes-validations:
@@ -90,6 +90,7 @@ spec:
                       for example "ebs.csi.aws.com" or "secrets-store.csi.k8s.io".
                     maxLength: 253
                     minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
                     type: string
                 required:
                 - name
@@ -102,11 +103,13 @@ spec:
                     description: name of the DaemonSet.
                     maxLength: 253
                     minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
                     type: string
                   namespace:
                     description: namespace of the DaemonSet.
                     maxLength: 63
                     minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                     type: string
                   onNodeNotTargeted:
                     default: Satisfied
@@ -195,9 +198,12 @@ spec:
                     - NoExecute
                     type: string
                   key:
-                    description: key of the taint.
-                    maxLength: 253
+                    description: |-
+                      key of the taint. A qualified name with an optional DNS-subdomain prefix,
+                      for example "example.com/agent-not-ready".
+                    maxLength: 317
                     minLength: 1
+                    pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$
                     type: string
                 required:
                 - effect
