@@ -241,9 +241,133 @@ def architecture_figure(out):
     s.write(out)
 
 
+# ------------------------------------------------------------------ figure 3: the story, for everyone
+
+TEXT = {
+    "en": {
+        "title": "A new node is like a new store: the lights are on, but is it ready for customers?",
+        "sub": "Kubernetes marks a node “Ready” when the basics work. The storage driver and the security agent that your apps need may still be setting up.",
+        "left": "WITHOUT a gate (today)", "right": "WITH node-readiness-provider",
+        "ready": "READY", "preparing": "PREPARING", "open": "OPEN",
+        "storage": "storage driver", "agent": "security agent",
+        "setting_up": "setting up…", "ok": "ready",
+        "l1": ["1. A new node joins.", "kubelet turns the READY light on."],
+        "l2": ["2. The scheduler sends the apps in", "right away — but the storage driver", "and the agent are not there yet."],
+        "l3": ["3. Apps fail to mount their secrets", "(FailedMount ×50) and run with", "nobody watching them (227 s)."],
+        "r1": ["1. The node joins with a", "“PREPARING” sign (a startup taint).", "Only setup DaemonSets may enter."],
+        "r2": ["2. node-readiness-provider checks the", "node and writes the answer on it:", "☑ storage driver   ☑ agent Ready"],
+        "r3": ["3. Sign comes down → apps enter.", "Everything they need is already", "there. 0 failures, 0 unobserved."],
+        "pods_wait": "apps wait outside (Pending)", "pods_in": "apps enter",
+        "measured": "Numbers are from a real run on kind (hack/demo/ab).",
+    },
+    "ja": {
+        "title": "新しい Node は「開店準備中の店」— 電気は点いたけど、お客さんを入れていい？",
+        "sub": "Kubernetes は基本機能が動けば Node を「Ready」にします。アプリが必要とするストレージドライバや監視・セキュリティ Agent は、まだ準備中かもしれません。",
+        "left": "ゲートなし（今のまま）", "right": "node-readiness-provider あり",
+        "ready": "READY", "preparing": "準備中", "open": "OPEN",
+        "storage": "ストレージドライバ", "agent": "セキュリティ Agent",
+        "setting_up": "準備中…", "ok": "準備完了",
+        "l1": ["1. 新しい Node が参加。", "kubelet が READY ランプを点ける。"],
+        "l2": ["2. scheduler はすぐアプリを送り込む。", "でもストレージドライバと Agent は", "まだ来ていない。"],
+        "l3": ["3. アプリは Secret をマウントできず", "(FailedMount ×50)、誰にも監視されずに", "動いてしまう (227 秒)。"],
+        "r1": ["1. Node は「準備中」の札", "(startup taint) を掲げて参加。", "準備用の DaemonSet だけ入れる。"],
+        "r2": ["2. node-readiness-provider が Node を", "点検し、結果を Node 自身に書く:", "☑ ストレージドライバ ☑ Agent Ready"],
+        "r3": ["3. 札が外れてアプリが入店。", "必要なものはもう揃っている。", "失敗 0、未監視 0。"],
+        "pods_wait": "アプリは外で待つ (Pending)", "pods_in": "アプリが入る",
+        "measured": "数字は kind 上の実測 (hack/demo/ab)。",
+    },
+}
+
+
+def story_figure(out, lang="en"):
+    T = TEXT[lang]
+    W, H = 1120, 720
+    NW = 232  # node box width
+    s = SVG(W, H)
+    s.text(24, 34, T["title"], size=19, weight="bold")
+    s.text(24, 56, T["sub"], size=12, fill=MUTED)
+
+    def node(x, y, w, h, lamp, lamp_color, lamp_bg, storage_ok, agent_ok, sign=None, sign_color=None, sign_bg=None):
+        # the "store"
+        s.rect(x, y, w, h, fill="#fff", stroke=FG, rx=8, sw=1.5)
+        s.rect(x, y, w, 22, fill="#f6f8fa", stroke=FG, rx=8, sw=1.5)
+        s.text(x + 10, y + 16, "node", size=11, fill=MUTED, weight="bold")
+        # lamp
+        s.parts.append(f'<circle cx="{x+w-16}" cy="{y+11}" r="6" fill="{lamp_color}"/>')
+        s.text(x + w - 26, y + 16, lamp, size=10, fill=lamp_color, weight="bold", anchor="end")
+        # two shelves inside
+        for i, (label, ok) in enumerate(((T["storage"], storage_ok), (T["agent"], agent_ok))):
+            sy = y + 34 + i * 30
+            fill, stroke, status = (GREEN_BG, GREEN, T["ok"]) if ok else (AMBER_BG, AMBER, T["setting_up"])
+            s.rect(x + 10, sy, w - 20, 24, fill=fill, stroke=stroke, rx=4)
+            s.text(x + 18, sy + 16, label, size=10.5, fill=FG)
+            s.text(x + w - 18, sy + 16, ("✔ " if ok else "⌛ ") + status, size=10.5, fill=stroke, anchor="end", weight="bold")
+        # sign on the door
+        if sign:
+            s.rect(x + w / 2 - 44, y + h - 4, 88, 22, fill=sign_bg, stroke=sign_color, rx=4, sw=1.5)
+            s.text(x + w / 2, y + h + 12, sign, size=11, fill=sign_color, weight="bold", anchor="middle")
+
+    def apps(x, y, n, color, fill, dx=14):
+        for i in range(n):
+            s.rect(x + i * dx, y, 11, 11, fill=fill, stroke=color, rx=2)
+
+    def column(x0, header, hcolor, hbg, steps):
+        s.rect(x0, 78, 528, H - 110, fill="#fafbfc", stroke=LINE, rx=12)
+        s.rect(x0, 78, 528, 34, fill=hbg, stroke=hbg, rx=12)
+        s.text(x0 + 264, 101, header, size=15, fill=hcolor, weight="bold", anchor="middle")
+        y = 130
+        for draw, text in steps:
+            draw(x0 + 16, y)
+            s.lines(x0 + 16 + NW + 22, y + 22, text, size=12.5, fill=FG, lh=19)
+            y += 180
+
+    # ----- left column (no gate)
+    def l1(x, y):
+        node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, False, False)
+
+    def l2(x, y):
+        node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, False, False)
+        apps(x + 46, y + 118, 10, RED, RED_BG)
+        for i in range(3):
+            s.arrow(x + 66 + i * 50, y + 116, x + 66 + i * 50, y + 104, color=RED, marker="arrow-red")
+
+    def l3(x, y):
+        node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, True, True)
+        apps(x + 46, y + 118, 10, RED, RED_BG)
+        s.text(x + NW / 2, y + 150, "✘  FailedMount ×50", size=13, fill=RED, weight="bold", anchor="middle")
+
+    # ----- right column (gate)
+    def r1(x, y):
+        node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, False, False, sign=T["preparing"], sign_color=AMBER, sign_bg=AMBER_BG)
+        apps(x + 46, y + 134, 10, MUTED, "#fff")
+        s.text(x + NW / 2, y + 160, T["pods_wait"], size=10.5, fill=MUTED, anchor="middle")
+
+    def r2(x, y):
+        node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, True, True, sign=T["preparing"], sign_color=AMBER, sign_bg=AMBER_BG)
+        apps(x + 46, y + 134, 10, MUTED, "#fff")
+        # the controller "inspector" badge, beside the node, pointing into it
+        s.rect(x + NW - 70, y - 26, 96, 24, fill=BLUE_BG, stroke=BLUE, rx=12)
+        s.text(x + NW - 22, y - 10, "provider ✔✔", size=11, fill=BLUE, weight="bold", anchor="middle")
+        s.arrow(x + NW - 40, y - 2, x + NW - 40, y + 30, color=BLUE)
+
+    def r3(x, y):
+        node(x, y, NW, 100, T["ready"], GREEN, GREEN_BG, True, True, sign=T["open"], sign_color=GREEN, sign_bg=GREEN_BG)
+        apps(x + 46, y + 140, 10, GREEN, GREEN_BG)
+        for i in range(3):
+            s.arrow(x + 66 + i * 50, y + 138, x + 66 + i * 50, y + 124, color=GREEN, marker="arrow-green")
+        s.text(x + NW / 2, y + 170, "✔  0", size=13, fill=GREEN, weight="bold", anchor="middle")
+
+    column(24, T["left"], RED, RED_BG, [(l1, T["l1"]), (l2, T["l2"]), (l3, T["l3"])])
+    column(568, T["right"], GREEN, GREEN_BG, [(r1, T["r1"]), (r2, T["r2"]), (r3, T["r3"])])
+    s.text(24, H - 12, T["measured"], size=11, fill=MUTED)
+    s.write(out)
+
+
 if __name__ == "__main__":
     outdir = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/images")
     outdir.mkdir(parents=True, exist_ok=True)
     race_figure(outdir / "concept-race.svg")
     architecture_figure(outdir / "concept-architecture.svg")
-    print("wrote", outdir / "concept-race.svg", outdir / "concept-architecture.svg")
+    story_figure(outdir / "story.svg", "en")
+    story_figure(outdir / "story-ja.svg", "ja")
+    print("wrote concept-race.svg concept-architecture.svg story.svg story-ja.svg in", outdir)

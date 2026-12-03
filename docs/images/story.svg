@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker><marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#cf222e"/></marker></defs>
+<rect width="1120" height="720" fill="#ffffff"/>
+<text x="24" y="34" font-size="19" fill="#24292f" font-weight="bold" text-anchor="start" >A new node is like a new store: the lights are on, but is it ready for customers?</text>
+<text x="24" y="56" font-size="12" fill="#57606a" font-weight="normal" text-anchor="start" >Kubernetes marks a node “Ready” when the basics work. The storage driver and the security agent that your apps need may still be setting up.</text>
+<rect x="24" y="78" width="528" height="610" rx="12" fill="#fafbfc" stroke="#d0d7de" stroke-width="1"/>
+<rect x="24" y="78" width="528" height="34" rx="12" fill="#ffebe9" stroke="#ffebe9" stroke-width="1"/>
+<text x="288" y="101" font-size="15" fill="#cf222e" font-weight="bold" text-anchor="middle" >WITHOUT a gate (today)</text>
+<rect x="40" y="130" width="232" height="100" rx="8" fill="#fff" stroke="#24292f" stroke-width="1.5"/>
+<rect x="40" y="130" width="232" height="22" rx="8" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+<text x="50" y="146" font-size="11" fill="#57606a" font-weight="bold" text-anchor="start" >node</text>
+<circle cx="256" cy="141" r="6" fill="#1a7f37"/>
+<text x="246" y="146" font-size="10" fill="#1a7f37" font-weight="bold" text-anchor="end" >READY</text>
+<rect x="50" y="164" width="212" height="24" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="58" y="180" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >storage driver</text>
+<text x="254" y="180" font-size="10.5" fill="#9a6700" font-weight="bold" text-anchor="end" >⌛ setting up…</text>
+<rect x="50" y="194" width="212" height="24" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="58" y="210" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >security agent</text>
+<text x="254" y="210" font-size="10.5" fill="#9a6700" font-weight="bold" text-anchor="end" >⌛ setting up…</text>
+<text x="294" y="152" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >1. A new node joins.</text>
+<text x="294" y="171" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >kubelet turns the READY light on.</text>
+<rect x="40" y="310" width="232" height="100" rx="8" fill="#fff" stroke="#24292f" stroke-width="1.5"/>
+<rect x="40" y="310" width="232" height="22" rx="8" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+<text x="50" y="326" font-size="11" fill="#57606a" font-weight="bold" text-anchor="start" >node</text>
+<circle cx="256" cy="321" r="6" fill="#1a7f37"/>
+<text x="246" y="326" font-size="10" fill="#1a7f37" font-weight="bold" text-anchor="end" >READY</text>
+<rect x="50" y="344" width="212" height="24" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="58" y="360" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >storage driver</text>
+<text x="254" y="360" font-size="10.5" fill="#9a6700" font-weight="bold" text-anchor="end" >⌛ setting up…</text>
+<rect x="50" y="374" width="212" height="24" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="58" y="390" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >security agent</text>
+<text x="254" y="390" font-size="10.5" fill="#9a6700" font-weight="bold" text-anchor="end" >⌛ setting up…</text>
+<rect x="86" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="100" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="114" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="128" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="142" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="156" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="170" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="184" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="198" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="212" y="428" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<path d="M106 426L106 414" stroke="#cf222e" stroke-width="1.5" fill="none" marker-end="url(#arrow-red)"/>
+<path d="M156 426L156 414" stroke="#cf222e" stroke-width="1.5" fill="none" marker-end="url(#arrow-red)"/>
+<path d="M206 426L206 414" stroke="#cf222e" stroke-width="1.5" fill="none" marker-end="url(#arrow-red)"/>
+<text x="294" y="332" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >2. The scheduler sends the apps in</text>
+<text x="294" y="351" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >right away — but the storage driver</text>
+<text x="294" y="370" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >and the agent are not there yet.</text>
+<rect x="40" y="490" width="232" height="100" rx="8" fill="#fff" stroke="#24292f" stroke-width="1.5"/>
+<rect x="40" y="490" width="232" height="22" rx="8" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+<text x="50" y="506" font-size="11" fill="#57606a" font-weight="bold" text-anchor="start" >node</text>
+<circle cx="256" cy="501" r="6" fill="#1a7f37"/>
+<text x="246" y="506" font-size="10" fill="#1a7f37" font-weight="bold" text-anchor="end" >READY</text>
+<rect x="50" y="524" width="212" height="24" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="58" y="540" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >storage driver</text>
+<text x="254" y="540" font-size="10.5" fill="#1a7f37" font-weight="bold" text-anchor="end" >✔ ready</text>
+<rect x="50" y="554" width="212" height="24" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="58" y="570" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >security agent</text>
+<text x="254" y="570" font-size="10.5" fill="#1a7f37" font-weight="bold" text-anchor="end" >✔ ready</text>
+<rect x="86" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="100" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="114" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="128" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="142" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="156" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="170" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="184" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="198" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<rect x="212" y="608" width="11" height="11" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
+<text x="156.0" y="640" font-size="13" fill="#cf222e" font-weight="bold" text-anchor="middle" >✘  FailedMount ×50</text>
+<text x="294" y="512" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >3. Apps fail to mount their secrets</text>
+<text x="294" y="531" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >(FailedMount ×50) and run with</text>
+<text x="294" y="550" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >nobody watching them (227 s).</text>
+<rect x="568" y="78" width="528" height="610" rx="12" fill="#fafbfc" stroke="#d0d7de" stroke-width="1"/>
+<rect x="568" y="78" width="528" height="34" rx="12" fill="#dafbe1" stroke="#dafbe1" stroke-width="1"/>
+<text x="832" y="101" font-size="15" fill="#1a7f37" font-weight="bold" text-anchor="middle" >WITH node-readiness-provider</text>
+<rect x="584" y="130" width="232" height="100" rx="8" fill="#fff" stroke="#24292f" stroke-width="1.5"/>
+<rect x="584" y="130" width="232" height="22" rx="8" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+<text x="594" y="146" font-size="11" fill="#57606a" font-weight="bold" text-anchor="start" >node</text>
+<circle cx="800" cy="141" r="6" fill="#1a7f37"/>
+<text x="790" y="146" font-size="10" fill="#1a7f37" font-weight="bold" text-anchor="end" >READY</text>
+<rect x="594" y="164" width="212" height="24" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="602" y="180" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >storage driver</text>
+<text x="798" y="180" font-size="10.5" fill="#9a6700" font-weight="bold" text-anchor="end" >⌛ setting up…</text>
+<rect x="594" y="194" width="212" height="24" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1"/>
+<text x="602" y="210" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >security agent</text>
+<text x="798" y="210" font-size="10.5" fill="#9a6700" font-weight="bold" text-anchor="end" >⌛ setting up…</text>
+<rect x="656.0" y="226" width="88" height="22" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="700.0" y="242" font-size="11" fill="#9a6700" font-weight="bold" text-anchor="middle" >PREPARING</text>
+<rect x="630" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="644" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="658" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="672" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="686" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="700" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="714" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="728" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="742" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="756" y="264" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<text x="700.0" y="290" font-size="10.5" fill="#57606a" font-weight="normal" text-anchor="middle" >apps wait outside (Pending)</text>
+<text x="838" y="152" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >1. The node joins with a</text>
+<text x="838" y="171" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >“PREPARING” sign (a startup taint).</text>
+<text x="838" y="190" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >Only setup DaemonSets may enter.</text>
+<rect x="584" y="310" width="232" height="100" rx="8" fill="#fff" stroke="#24292f" stroke-width="1.5"/>
+<rect x="584" y="310" width="232" height="22" rx="8" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+<text x="594" y="326" font-size="11" fill="#57606a" font-weight="bold" text-anchor="start" >node</text>
+<circle cx="800" cy="321" r="6" fill="#1a7f37"/>
+<text x="790" y="326" font-size="10" fill="#1a7f37" font-weight="bold" text-anchor="end" >READY</text>
+<rect x="594" y="344" width="212" height="24" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="602" y="360" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >storage driver</text>
+<text x="798" y="360" font-size="10.5" fill="#1a7f37" font-weight="bold" text-anchor="end" >✔ ready</text>
+<rect x="594" y="374" width="212" height="24" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="602" y="390" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >security agent</text>
+<text x="798" y="390" font-size="10.5" fill="#1a7f37" font-weight="bold" text-anchor="end" >✔ ready</text>
+<rect x="656.0" y="406" width="88" height="22" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="1.5"/>
+<text x="700.0" y="422" font-size="11" fill="#9a6700" font-weight="bold" text-anchor="middle" >PREPARING</text>
+<rect x="630" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="644" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="658" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="672" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="686" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="700" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="714" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="728" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="742" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="756" y="444" width="11" height="11" rx="2" fill="#fff" stroke="#57606a" stroke-width="1"/>
+<rect x="746" y="284" width="96" height="24" rx="12" fill="#ddf4ff" stroke="#0969da" stroke-width="1"/>
+<text x="794" y="300" font-size="11" fill="#0969da" font-weight="bold" text-anchor="middle" >provider ✔✔</text>
+<path d="M776 308L776 340" stroke="#0969da" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="838" y="332" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >2. node-readiness-provider checks the</text>
+<text x="838" y="351" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >node and writes the answer on it:</text>
+<text x="838" y="370" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >☑ storage driver   ☑ agent Ready</text>
+<rect x="584" y="490" width="232" height="100" rx="8" fill="#fff" stroke="#24292f" stroke-width="1.5"/>
+<rect x="584" y="490" width="232" height="22" rx="8" fill="#f6f8fa" stroke="#24292f" stroke-width="1.5"/>
+<text x="594" y="506" font-size="11" fill="#57606a" font-weight="bold" text-anchor="start" >node</text>
+<circle cx="800" cy="501" r="6" fill="#1a7f37"/>
+<text x="790" y="506" font-size="10" fill="#1a7f37" font-weight="bold" text-anchor="end" >READY</text>
+<rect x="594" y="524" width="212" height="24" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="602" y="540" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >storage driver</text>
+<text x="798" y="540" font-size="10.5" fill="#1a7f37" font-weight="bold" text-anchor="end" >✔ ready</text>
+<rect x="594" y="554" width="212" height="24" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="602" y="570" font-size="10.5" fill="#24292f" font-weight="normal" text-anchor="start" >security agent</text>
+<text x="798" y="570" font-size="10.5" fill="#1a7f37" font-weight="bold" text-anchor="end" >✔ ready</text>
+<rect x="656.0" y="586" width="88" height="22" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="700.0" y="602" font-size="11" fill="#1a7f37" font-weight="bold" text-anchor="middle" >OPEN</text>
+<rect x="630" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="644" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="658" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="672" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="686" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="700" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="714" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="728" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="742" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<rect x="756" y="630" width="11" height="11" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<path d="M650 628L650 614" stroke="#1a7f37" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+<path d="M700 628L700 614" stroke="#1a7f37" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+<path d="M750 628L750 614" stroke="#1a7f37" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+<text x="700.0" y="660" font-size="13" fill="#1a7f37" font-weight="bold" text-anchor="middle" >✔  0</text>
+<text x="838" y="512" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >3. Sign comes down → apps enter.</text>
+<text x="838" y="531" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >Everything they need is already</text>
+<text x="838" y="550" font-size="12.5" fill="#24292f" font-weight="normal" text-anchor="start" >there. 0 failures, 0 unobserved.</text>
+<text x="24" y="708" font-size="11" fill="#57606a" font-weight="normal" text-anchor="start" >Numbers are from a real run on kind (hack/demo/ab).</text>
+</svg>
