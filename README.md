@@ -189,116 +189,55 @@ Not yet: Helm chart, custom metrics, injected API throttling, and upgrade tests.
 
 ## Getting Started
 
-### Prerequisites
-- go version v1.24.6+
-- docker version 17.03+.
-- kubectl version v1.11.3+.
-- Access to a Kubernetes v1.11.3+ cluster.
+### Install
 
-### To Deploy on the cluster
-**Build and push your image to the location specified by `IMG`:**
+Apply the released bundle (CRD, RBAC, Deployment; image from
+`ghcr.io/ikumiksn193/node-readiness-provider`):
 
 ```sh
-make docker-build docker-push IMG=<some-registry>/node-readiness-provider:tag
+kubectl apply -f https://raw.githubusercontent.com/ikumiksn193/node-readiness-provider/main/dist/install.yaml
 ```
 
-**NOTE:** This image ought to be published in the personal registry you specified.
-And it is required to have access to pull the image from the working environment.
-Make sure you have the proper permission to the registry if the above commands don’t work.
-
-**Install the CRDs into the cluster:**
-
-```sh
-make install
-```
-
-**Deploy the Manager to the cluster with the image specified by `IMG`:**
-
-```sh
-make deploy IMG=<some-registry>/node-readiness-provider:tag
-```
-
-> **NOTE**: If you encounter RBAC errors, you may need to grant yourself cluster-admin
-privileges or be logged in as admin.
-
-**Create instances of your solution**
-You can apply the samples (examples) from the config/sample:
+Then create a `NodeReadinessCheck` — the samples cover both check kinds:
 
 ```sh
 kubectl apply -k config/samples/
 ```
 
->**NOTE**: Ensure that the samples has default values to test it out.
+RBAC note: by default the bundle grants node (spec) `patch` for the
+standalone `removeTaint` feature. If node-readiness-controller (or nothing)
+manages your taints, comment out `taint_removal_role*.yaml` in
+`config/rbac/kustomization.yaml` and the controller keeps no write access to
+node spec at all — only `nodes/status`.
 
-### To Uninstall
-**Delete the instances (CRs) from the cluster:**
-
-```sh
-kubectl delete -k config/samples/
-```
-
-**Delete the APIs(CRDs) from the cluster:**
+### Install from source
 
 ```sh
-make uninstall
+make docker-build docker-push IMG=<your-registry>/node-readiness-provider:tag
+make install                                                  # CRDs
+make deploy IMG=<your-registry>/node-readiness-provider:tag   # manager
 ```
 
-**UnDeploy the controller from the cluster:**
+### Uninstall
 
 ```sh
-make undeploy
+kubectl delete -k config/samples/   # delete CRs first so finalizers clean up conditions
+kubectl delete -f https://raw.githubusercontent.com/ikumiksn193/node-readiness-provider/main/dist/install.yaml
 ```
 
-## Project Distribution
+(or `make undeploy` / `make uninstall` for a from-source install).
 
-Following the options to release and provide this solution to the users.
+## Releasing (maintainers)
 
-### By providing a bundle with all YAML files
-
-1. Build the installer for the image built and published in the registry:
-
-```sh
-make build-installer IMG=<some-registry>/node-readiness-provider:tag
-```
-
-**NOTE:** The makefile target mentioned above generates an 'install.yaml'
-file in the dist directory. This file contains all the resources built
-with Kustomize, which are necessary to install this project without its
-dependencies.
-
-2. Using the installer
-
-Users can just run 'kubectl apply -f <URL for YAML BUNDLE>' to install
-the project, i.e.:
-
-```sh
-kubectl apply -f https://raw.githubusercontent.com/<org>/node-readiness-provider/<tag or branch>/dist/install.yaml
-```
-
-### By providing a Helm Chart
-
-1. Build the chart using the optional helm plugin
-
-```sh
-kubebuilder edit --plugins=helm/v2-alpha
-```
-
-2. See that a chart was generated under 'dist/chart', and users
-can obtain this solution from there.
-
-**NOTE:** If you change the project, you need to update the Helm Chart
-using the same command above to sync the latest changes. Furthermore,
-if you create webhooks, you need to use the above command with
-the '--force' flag and manually ensure that any custom configuration
-previously added to 'dist/chart/values.yaml' or 'dist/chart/manager/manager.yaml'
-is manually re-applied afterwards.
+Pushing a `v*` tag runs the release workflow: it builds and pushes the
+multi-arch image to `ghcr.io/ikumiksn193/node-readiness-provider:<tag>` and
+attaches the matching `dist/install.yaml` to the GitHub release.
+`dist/install.yaml` on `main` is regenerated with
+`make build-installer IMG=ghcr.io/ikumiksn193/node-readiness-provider:<tag>`.
 
 ## Contributing
-// TODO(user): Add detailed information on how you would like others to contribute to this project
 
-**NOTE:** Run `make help` for more information on all potential `make` targets
-
-More information can be found via the [Kubebuilder Documentation](https://book.kubebuilder.io/introduction.html)
+See [CONTRIBUTING.md](CONTRIBUTING.md). `make help` lists all build targets.
 
 ## License
 
