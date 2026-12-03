@@ -1,5 +1,7 @@
 # node-readiness-provider
 
+English | [日本語](README.ja.md)
+
 Declarative **node readiness signals** for Kubernetes. A `NodeReadinessCheck`
 says what must be true on a node (a CSI driver registered with the kubelet, a
 DaemonSet pod Ready) and the controller writes the answer to
