@@ -2,7 +2,7 @@
 # since it depends on service name and namespace that are out of this kustomize package.
 # It should be run by config/default
 resources:
-- bases/readiness.ikumiksn193.github.io_nodereadinesschecks.yaml
+- bases/readiness.node-readiness-provider.github.io_nodereadinesschecks.yaml
 # +kubebuilder:scaffold:crdkustomizeresource
 
 patches:

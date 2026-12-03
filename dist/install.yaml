@@ -12,9 +12,9 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.22.0
-  name: nodereadinesschecks.readiness.ikumiksn193.github.io
+  name: nodereadinesschecks.readiness.node-readiness-provider.github.io
 spec:
-  group: readiness.ikumiksn193.github.io
+  group: readiness.node-readiness-provider.github.io
   names:
     kind: NodeReadinessCheck
     listKind: NodeReadinessCheckList
@@ -405,7 +405,7 @@ rules:
   - create
   - patch
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks
   verbs:
@@ -415,13 +415,13 @@ rules:
   - update
   - watch
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks/finalizers
   verbs:
   - update
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks/status
   verbs:
@@ -474,13 +474,13 @@ metadata:
   name: node-readiness-provider-nodereadinesscheck-admin-role
 rules:
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks
   verbs:
   - '*'
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks/status
   verbs:
@@ -495,7 +495,7 @@ metadata:
   name: node-readiness-provider-nodereadinesscheck-editor-role
 rules:
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks
   verbs:
@@ -507,7 +507,7 @@ rules:
   - update
   - watch
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks/status
   verbs:
@@ -522,7 +522,7 @@ metadata:
   name: node-readiness-provider-nodereadinesscheck-viewer-role
 rules:
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks
   verbs:
@@ -530,7 +530,7 @@ rules:
   - list
   - watch
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks/status
   verbs:
@@ -662,7 +662,7 @@ spec:
         - --health-probe-bind-address=:8081
         command:
         - /manager
-        image: ghcr.io/ikumiksn193/node-readiness-provider:v0.1.0
+        image: ghcr.io/node-readiness-provider/node-readiness-provider:v0.1.1
         livenessProbe:
           httpGet:
             path: /healthz

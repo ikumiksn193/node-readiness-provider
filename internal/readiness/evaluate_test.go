@@ -25,7 +25,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
+	readinessv1alpha1 "github.com/node-readiness-provider/node-readiness-provider/api/v1alpha1"
 )
 
 const ebsDriver = "ebs.csi.aws.com"

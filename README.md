@@ -66,12 +66,12 @@ Mermaid sources for both figures: [`docs/diagrams.md`](docs/diagrams.md).
 ## API
 
 ```yaml
-apiVersion: readiness.ikumiksn193.github.io/v1alpha1
+apiVersion: readiness.node-readiness-provider.github.io/v1alpha1
 kind: NodeReadinessCheck
 metadata:
   name: secrets-store-csi-registered
 spec:
-  conditionType: readiness.ikumiksn193.github.io/SecretsStoreCSIReady
+  conditionType: readiness.node-readiness-provider.github.io/SecretsStoreCSIReady
   csiDriver:
     name: secrets-store.csi.k8s.io        # must appear in CSINode.spec.drivers
   nodeSelector:                           # optional, defaults to all nodes
@@ -79,7 +79,7 @@ spec:
       - key: node-role.kubernetes.io/control-plane
         operator: DoesNotExist
   removeTaint:                            # optional standalone mode
-    key: readiness.ikumiksn193.github.io/secrets-store-not-ready
+    key: readiness.node-readiness-provider.github.io/secrets-store-not-ready
     effect: NoSchedule
 ```
 
@@ -120,7 +120,7 @@ metadata:
   name: secrets-store-csi
 spec:
   conditions:
-    - type: readiness.ikumiksn193.github.io/SecretsStoreCSIReady
+    - type: readiness.node-readiness-provider.github.io/SecretsStoreCSIReady
       requiredStatus: "True"
   taint:
     key: readiness.k8s.io/secrets-store-csi
@@ -188,7 +188,7 @@ A healthy steady state shows `node_condition_skips_total` rising and
 ```
 $ kubectl get nrcheck
 NAME                            CONDITION                                                NODES   SATISFIED   AGE
-secrets-store-csi-registered    readiness.ikumiksn193.github.io/SecretsStoreCSIReady    12      12          3h
+secrets-store-csi-registered    readiness.node-readiness-provider.github.io/SecretsStoreCSIReady    12      12          3h
 ```
 
 ## Status
@@ -203,10 +203,10 @@ Not yet: Helm chart, custom metrics, injected API throttling, and upgrade tests.
 ### Install
 
 Apply the released bundle (CRD, RBAC, Deployment; image from
-`ghcr.io/ikumiksn193/node-readiness-provider`):
+`ghcr.io/node-readiness-provider/node-readiness-provider`):
 
 ```sh
-kubectl apply -f https://raw.githubusercontent.com/ikumiksn193/node-readiness-provider/main/dist/install.yaml
+kubectl apply -f https://raw.githubusercontent.com/node-readiness-provider/node-readiness-provider/main/dist/install.yaml
 ```
 
 Then create a `NodeReadinessCheck` — the samples cover both check kinds:
@@ -233,7 +233,7 @@ make deploy IMG=<your-registry>/node-readiness-provider:tag   # manager
 
 ```sh
 kubectl delete -k config/samples/   # delete CRs first so finalizers clean up conditions
-kubectl delete -f https://raw.githubusercontent.com/ikumiksn193/node-readiness-provider/main/dist/install.yaml
+kubectl delete -f https://raw.githubusercontent.com/node-readiness-provider/node-readiness-provider/main/dist/install.yaml
 ```
 
 (or `make undeploy` / `make uninstall` for a from-source install).
@@ -241,10 +241,10 @@ kubectl delete -f https://raw.githubusercontent.com/ikumiksn193/node-readiness-p
 ## Releasing (maintainers)
 
 Pushing a `v*` tag runs the release workflow: it builds and pushes the
-multi-arch image to `ghcr.io/ikumiksn193/node-readiness-provider:<tag>` and
+multi-arch image to `ghcr.io/node-readiness-provider/node-readiness-provider:<tag>` and
 attaches the matching `dist/install.yaml` to the GitHub release.
 `dist/install.yaml` on `main` is regenerated with
-`make build-installer IMG=ghcr.io/ikumiksn193/node-readiness-provider:<tag>`.
+`make build-installer IMG=ghcr.io/node-readiness-provider/node-readiness-provider:<tag>`.
 
 ## Contributing
 

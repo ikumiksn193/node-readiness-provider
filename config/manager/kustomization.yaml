@@ -4,5 +4,5 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 images:
 - name: controller
-  newName: ghcr.io/ikumiksn193/node-readiness-provider
-  newTag: v0.1.0
+  newName: ghcr.io/node-readiness-provider/node-readiness-provider
+  newTag: v0.1.1

@@ -2,7 +2,7 @@
 # This closes the race where pods that mount SecretProviderClass volumes land on a
 # fresh node before secrets-store.csi.k8s.io has registered and fail with
 # "driver name secrets-store.csi.k8s.io not found in the list of registered CSI drivers".
-apiVersion: readiness.ikumiksn193.github.io/v1alpha1
+apiVersion: readiness.node-readiness-provider.github.io/v1alpha1
 kind: NodeReadinessCheck
 metadata:
   labels:
@@ -10,17 +10,17 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: secrets-store-csi-registered
 spec:
-  conditionType: readiness.ikumiksn193.github.io/SecretsStoreCSIReady
+  conditionType: readiness.node-readiness-provider.github.io/SecretsStoreCSIReady
   csiDriver:
     name: secrets-store.csi.k8s.io
   # Standalone mode: remove the startup taint ourselves once the driver is registered.
   # Omit removeTaint when node-readiness-controller manages taints from this condition.
   removeTaint:
-    key: readiness.ikumiksn193.github.io/secrets-store-not-ready
+    key: readiness.node-readiness-provider.github.io/secrets-store-not-ready
     effect: NoSchedule
 ---
 # Gate on a monitoring agent DaemonSet being Ready on the node.
-apiVersion: readiness.ikumiksn193.github.io/v1alpha1
+apiVersion: readiness.node-readiness-provider.github.io/v1alpha1
 kind: NodeReadinessCheck
 metadata:
   labels:
@@ -28,7 +28,7 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: monitoring-agent-ready
 spec:
-  conditionType: readiness.ikumiksn193.github.io/MonitoringAgentReady
+  conditionType: readiness.node-readiness-provider.github.io/MonitoringAgentReady
   daemonSet:
     namespace: monitoring
     name: node-agent

@@ -37,8 +37,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
-	"github.com/ikumiksn193/node-readiness-provider/internal/metrics"
+	readinessv1alpha1 "github.com/node-readiness-provider/node-readiness-provider/api/v1alpha1"
+	"github.com/node-readiness-provider/node-readiness-provider/internal/metrics"
 )
 
 // maxUnsatisfiedNodesListed caps status.unsatisfiedNodes.
@@ -46,7 +46,7 @@ const maxUnsatisfiedNodesListed = 20
 
 // Finalizer guards deletion so the managed Node condition is removed from
 // every node before the NodeReadinessCheck disappears.
-const Finalizer = "readiness.ikumiksn193.github.io/cleanup-node-conditions"
+const Finalizer = "readiness.node-readiness-provider.github.io/cleanup-node-conditions"
 
 // finalizeConcurrency bounds parallel nodes/status patches during finalizer
 // cleanup. API Priority and Fairness takes care of server-side throttling.
@@ -64,9 +64,9 @@ type NodeReadinessCheckReconciler struct {
 	client.Client
 }
 
-// +kubebuilder:rbac:groups=readiness.ikumiksn193.github.io,resources=nodereadinesschecks,verbs=get;list;watch;update;patch
-// +kubebuilder:rbac:groups=readiness.ikumiksn193.github.io,resources=nodereadinesschecks/status,verbs=get;update;patch
-// +kubebuilder:rbac:groups=readiness.ikumiksn193.github.io,resources=nodereadinesschecks/finalizers,verbs=update
+// +kubebuilder:rbac:groups=readiness.node-readiness-provider.github.io,resources=nodereadinesschecks,verbs=get;list;watch;update;patch
+// +kubebuilder:rbac:groups=readiness.node-readiness-provider.github.io,resources=nodereadinesschecks/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=readiness.node-readiness-provider.github.io,resources=nodereadinesschecks/finalizers,verbs=update
 // +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=nodes/status,verbs=patch
 // +kubebuilder:rbac:groups=apps,resources=daemonsets,verbs=get;list;watch

@@ -32,7 +32,7 @@ trap cleanup EXIT
 log() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$out/timeline.log"; }
 : > "$out/timeline.log"
 
-taint_key=readiness.ikumiksn193.github.io/agent-not-ready
+taint_key=readiness.node-readiness-provider.github.io/agent-not-ready
 if [[ "$scenario" == "after" ]]; then
   cat > "$out/kind.yaml" <<EOF
 kind: Cluster
@@ -63,12 +63,12 @@ log "worker taints: $(kubectl get node $cluster-worker -o jsonpath='{.spec.taint
 if [[ "$scenario" == "after" ]]; then
   (cd "$repo" && make install >"$out/make-install.log" 2>&1)
   cat <<EOF | kubectl apply -f - >/dev/null
-apiVersion: readiness.ikumiksn193.github.io/v1alpha1
+apiVersion: readiness.node-readiness-provider.github.io/v1alpha1
 kind: NodeReadinessCheck
 metadata:
   name: node-agent-ready
 spec:
-  conditionType: readiness.ikumiksn193.github.io/NodeAgentReady
+  conditionType: readiness.node-readiness-provider.github.io/NodeAgentReady
   daemonSet: {namespace: monitoring, name: node-agent}
   nodeSelector:
     matchExpressions: [{key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}]

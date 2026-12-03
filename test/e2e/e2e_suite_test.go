@@ -28,7 +28,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"github.com/ikumiksn193/node-readiness-provider/test/utils"
+	"github.com/node-readiness-provider/node-readiness-provider/test/utils"
 )
 
 var (

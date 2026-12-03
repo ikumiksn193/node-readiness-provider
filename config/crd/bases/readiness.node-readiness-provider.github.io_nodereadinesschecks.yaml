@@ -4,9 +4,9 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.22.0
-  name: nodereadinesschecks.readiness.ikumiksn193.github.io
+  name: nodereadinesschecks.readiness.node-readiness-provider.github.io
 spec:
-  group: readiness.ikumiksn193.github.io
+  group: readiness.node-readiness-provider.github.io
   names:
     kind: NodeReadinessCheck
     listKind: NodeReadinessCheckList

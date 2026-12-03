@@ -41,9 +41,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/recorder"
 
-	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
-	"github.com/ikumiksn193/node-readiness-provider/internal/metrics"
-	"github.com/ikumiksn193/node-readiness-provider/internal/readiness"
+	readinessv1alpha1 "github.com/node-readiness-provider/node-readiness-provider/api/v1alpha1"
+	"github.com/node-readiness-provider/node-readiness-provider/internal/metrics"
+	"github.com/node-readiness-provider/node-readiness-provider/internal/readiness"
 )
 
 // PodNodeNameIndex is the field index key for pods by spec.nodeName.
@@ -92,7 +92,7 @@ type NodeReconciler struct {
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups=storage.k8s.io,resources=csinodes,verbs=get;list;watch
 // +kubebuilder:rbac:groups=apps,resources=daemonsets,verbs=get;list;watch
-// +kubebuilder:rbac:groups=readiness.ikumiksn193.github.io,resources=nodereadinesschecks,verbs=get;list;watch
+// +kubebuilder:rbac:groups=readiness.node-readiness-provider.github.io,resources=nodereadinesschecks,verbs=get;list;watch
 
 // Reconcile evaluates all checks for the node named in req.
 func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {

@@ -44,8 +44,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
-	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
-	"github.com/ikumiksn193/node-readiness-provider/internal/metrics"
+	readinessv1alpha1 "github.com/node-readiness-provider/node-readiness-provider/api/v1alpha1"
+	"github.com/node-readiness-provider/node-readiness-provider/internal/metrics"
 )
 
 const (

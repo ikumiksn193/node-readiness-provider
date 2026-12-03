@@ -1,4 +1,4 @@
-module github.com/ikumiksn193/node-readiness-provider
+module github.com/node-readiness-provider/node-readiness-provider
 
 go 1.26.0
 

@@ -35,7 +35,7 @@ rules:
   - create
   - patch
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks
   verbs:
@@ -45,13 +45,13 @@ rules:
   - update
   - watch
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks/finalizers
   verbs:
   - update
 - apiGroups:
-  - readiness.ikumiksn193.github.io
+  - readiness.node-readiness-provider.github.io
   resources:
   - nodereadinesschecks/status
   verbs:

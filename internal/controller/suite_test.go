@@ -32,7 +32,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
-	readinessv1alpha1 "github.com/ikumiksn193/node-readiness-provider/api/v1alpha1"
+	readinessv1alpha1 "github.com/node-readiness-provider/node-readiness-provider/api/v1alpha1"
 	// +kubebuilder:scaffold:imports
 )
 

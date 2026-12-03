@@ -11,5 +11,5 @@ nodes:
         kind: JoinConfiguration
         nodeRegistration:
           taints:
-            - key: readiness.ikumiksn193.github.io/secrets-store-not-ready
+            - key: readiness.node-readiness-provider.github.io/secrets-store-not-ready
               effect: NoSchedule

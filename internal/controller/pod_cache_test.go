@@ -23,7 +23,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/ikumiksn193/node-readiness-provider/internal/readiness"
+	"github.com/node-readiness-provider/node-readiness-provider/internal/readiness"
 )
 
 func TestStripPodForReadinessKeepsEvaluationInputs(t *testing.T) {
