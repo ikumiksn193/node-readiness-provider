@@ -32,11 +32,9 @@
 <rect x="402" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
 <rect x="418" y="170" width="12" height="12" rx="2" fill="#ffebe9" stroke="#cf222e" stroke-width="1"/>
 <text x="440" y="180" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >bound immediately</text>
-<rect x="270" y="122" width="380" height="108" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="460.0" y="138" font-size="12" fill="#cf222e" font-weight="bold" text-anchor="middle" >race window</text>
-<text x="660" y="134" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >pods are on the node but the dependency is not:</text>
-<text x="660" y="148" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >• FailedMount: driver not registered (retry loop, events, alarms)</text>
-<text x="660" y="162" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >• application runs before the security / monitoring agent sees it</text>
+<rect x="270" y="122" width="380" height="116" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="460.0" y="196" font-size="12" fill="#cf222e" font-weight="bold" text-anchor="middle" >race window</text>
+<text x="278" y="234" font-size="11" fill="#cf222e" font-weight="normal" text-anchor="start" >pods landed before the dependency: FailedMount / unobserved apps</text>
 <text x="278" y="252" font-size="11" fill="#57606a" font-weight="normal" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-style="italic">none</text>
 <rect x="24" y="318" width="952" height="220" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
 <text x="40" y="344" font-size="15" fill="#1a7f37" font-weight="bold" text-anchor="start" >AFTER  —  startup taint + node-readiness-provider</text>
@@ -80,9 +78,9 @@
 <rect x="766" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
 <rect x="782" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
 <rect x="798" y="410" width="12" height="12" rx="2" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
-<text x="820" y="420" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" >bound once the dependency is ready</text>
+<text x="820" y="420" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="start" >bound when dependency ready</text>
 <path d="M650 460L650 480" stroke="#1a7f37" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
-<text x="644" y="482" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">condition True</text>
+<text x="644" y="474" font-size="11" fill="#1a7f37" font-weight="normal" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">condition True</text>
 <text x="278" y="438" font-size="10" fill="#57606a" font-weight="normal" text-anchor="start"  font-style="italic">DaemonSet pods tolerate the taint, so they start on the new node</text>
 <text x="24" y="546" font-size="11" fill="#57606a" font-weight="normal" text-anchor="start" >Measured on kind (hack/demo/ab): 40–50 FailedMount events / 227 unobserved pod-seconds before · 0 / 0 after.</text>
 </svg>

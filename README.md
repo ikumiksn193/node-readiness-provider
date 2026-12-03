@@ -8,18 +8,14 @@ DaemonSet pod Ready) and the controller writes the answer to
 (KEP-5233) then gates scheduling on that condition. On clusters without it,
 `removeTaint` lets this controller remove a startup taint itself.
 
-![A new node is like a new store: without a gate apps enter before the storage driver and the security agent are ready and fail; with node-readiness-provider a PREPARING sign holds them until everything is checked](docs/images/story.svg)
-
-*日本語版: [story-ja.svg](docs/images/story-ja.svg)*
+![Node Ready is not workload ready: the race before and after the gate](docs/images/concept-race.svg)
 
 ## Why
 
 When a node joins, kubelet marks it `Ready` as soon as the container runtime and
 network are up. It does not wait for the CSI drivers, monitoring agents or
 security daemons your workloads need, so the scheduler fills the node during a
-window where those are still starting:
-
-![Node Ready is not workload ready: the race before and after the gate](docs/images/concept-race.svg)
+window where those are still starting.
 
 Both halves of that race were reproduced on kind with the upstream Secrets
 Store CSI driver and a 20-second-startup node agent, then re-run with this
