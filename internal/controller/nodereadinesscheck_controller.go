@@ -188,11 +188,29 @@ func (r *NodeReadinessCheckReconciler) finalize(ctx context.Context, check *read
 	if !controllerutil.ContainsFinalizer(check, Finalizer) {
 		return ctrl.Result{}, nil
 	}
+	condType := corev1.NodeConditionType(check.Spec.ConditionType)
+
+	// When another live check declares the same conditionType, deleting this
+	// one resolves a duplicate-owner conflict and the survivor takes over the
+	// condition. Removing it here would flicker it (delete + recreate with a
+	// fresh lastTransitionTime), which downstream taint controllers act on.
+	allChecks := &readinessv1alpha1.NodeReadinessCheckList{}
+	if err := r.List(ctx, allChecks); err != nil {
+		return ctrl.Result{}, fmt.Errorf("listing NodeReadinessChecks for cleanup ownership: %w", err)
+	}
+	for i := range allChecks.Items {
+		other := &allChecks.Items[i]
+		if other.UID != check.UID && other.DeletionTimestamp.IsZero() && other.Spec.ConditionType == check.Spec.ConditionType {
+			logf.FromContext(ctx).Info("leaving node conditions in place: conditionType is taken over by another check",
+				"check", check.Name, "conditionType", condType, "survivor", other.Name)
+			return r.releaseFinalizer(ctx, check)
+		}
+	}
+
 	nodes := &corev1.NodeList{}
 	if err := r.List(ctx, nodes); err != nil {
 		return ctrl.Result{}, fmt.Errorf("listing nodes for cleanup: %w", err)
 	}
-	condType := corev1.NodeConditionType(check.Spec.ConditionType)
 	// Strategic merge patch directive that deletes the list element with this merge key.
 	data, err := json.Marshal(map[string]any{
 		"status": map[string]any{
@@ -215,6 +233,11 @@ func (r *NodeReadinessCheckReconciler) finalize(ctx context.Context, check *read
 	}
 	logf.FromContext(ctx).Info("removed condition from nodes before deletion", "check", check.Name, "conditionType", condType, "nodes", removed)
 
+	return r.releaseFinalizer(ctx, check)
+}
+
+// releaseFinalizer clears the check's metrics and drops the cleanup finalizer.
+func (r *NodeReadinessCheckReconciler) releaseFinalizer(ctx context.Context, check *readinessv1alpha1.NodeReadinessCheck) (ctrl.Result, error) {
 	metrics.CheckNodes.DeletePartialMatch(prometheus.Labels{"check": check.Name})
 	metrics.CheckAccepted.DeletePartialMatch(prometheus.Labels{"check": check.Name})
 

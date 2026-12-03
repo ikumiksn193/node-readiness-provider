@@ -213,6 +213,7 @@ func main() {
 	}
 	if err := (&controller.NodeReconciler{
 		Client:                  mgr.GetClient(),
+		APIReader:               mgr.GetAPIReader(),
 		Recorder:                mgr.GetEventRecorder("node-readiness-provider"),
 		ResyncPeriod:            resyncPeriod,
 		HeartbeatPeriod:         heartbeatPeriod,

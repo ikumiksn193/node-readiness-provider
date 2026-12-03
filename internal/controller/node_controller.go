@@ -58,7 +58,13 @@ const DefaultResyncPeriod = 10 * time.Minute
 // writes the resulting conditions to node.status.conditions.
 type NodeReconciler struct {
 	client.Client
-	Recorder recorder.EventRecorder
+	// APIReader reads straight from the API server, bypassing the cache. It is
+	// consulted only before creating a condition that is absent from the Node,
+	// to rule out a stale cache view of a check whose finalizer cleanup already
+	// ran (recreating it then would orphan the condition forever). Nil falls
+	// back to Client.
+	APIReader client.Reader
+	Recorder  recorder.EventRecorder
 	// ResyncPeriod is the cache-only re-evaluation interval. Zero uses
 	// DefaultResyncPeriod.
 	ResyncPeriod time.Duration
@@ -174,8 +180,28 @@ func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			continue
 		}
 
+		condType := corev1.NodeConditionType(check.Spec.ConditionType)
+		if findNodeCondition(node.Status.Conditions, condType) == nil {
+			// The condition is about to be created. The check in our cache may
+			// be stale: if its finalizer cleanup already removed the condition
+			// from the nodes, recreating it here would orphan it forever (a
+			// deleted check never reappears in managedTypes). Confirm against
+			// the API server before the first write; creations are rare, so
+			// the extra read does not matter at scale.
+			live := &readinessv1alpha1.NodeReadinessCheck{}
+			err := r.liveReader().Get(ctx, types.NamespacedName{Name: check.Name}, live)
+			switch {
+			case apierrors.IsNotFound(err) || (err == nil && !live.DeletionTimestamp.IsZero()):
+				log.V(1).Info("skipping condition creation for check being deleted", "check", check.Name, "type", condType)
+				delete(managedTypes, condType)
+				continue
+			case err != nil:
+				return ctrl.Result{}, fmt.Errorf("confirming NodeReadinessCheck %s before condition creation: %w", check.Name, err)
+			}
+		}
+
 		desired = append(desired, corev1.NodeCondition{
-			Type:    corev1.NodeConditionType(check.Spec.ConditionType),
+			Type:    condType,
 			Status:  res.Status,
 			Reason:  res.Reason,
 			Message: res.Message,
@@ -195,6 +221,14 @@ func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	// Requeue so the node is periodically re-evaluated from the cache even
 	// when no event arrives, and heartbeats (if enabled) are refreshed.
 	return ctrl.Result{RequeueAfter: r.requeueAfter()}, nil
+}
+
+// liveReader returns the uncached reader, falling back to the regular client.
+func (r *NodeReconciler) liveReader() client.Reader {
+	if r.APIReader != nil {
+		return r.APIReader
+	}
+	return r.Client
 }
 
 func (r *NodeReconciler) resync() time.Duration {

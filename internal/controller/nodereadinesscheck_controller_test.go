@@ -55,6 +55,8 @@ const (
 	testNodeLabel      = "test-node"
 	testGroupLabel     = "grp"
 	ebsDriver          = "ebs.csi.aws.com"
+	firstDriver        = "first.csi.example.com"
+	secondDriver       = "second.csi.example.com"
 	agentApp           = "agent"
 	appLabel           = "app"
 	defaultNamespace   = "default"
@@ -482,7 +484,7 @@ var _ = Describe("NodeReconciler", func() {
 		It("fails closed when multiple checks declare the same condition type", func() {
 			nodeName := uniq("condition-conflict-node")
 			createNode(nodeName)
-			for _, driver := range []string{"first.csi.example.com", "second.csi.example.com"} {
+			for _, driver := range []string{firstDriver, secondDriver} {
 				check := &readinessv1alpha1.NodeReadinessCheck{
 					ObjectMeta: metav1.ObjectMeta{Name: uniq("condition-conflict-check")},
 					Spec: readinessv1alpha1.NodeReadinessCheckSpec{
@@ -704,7 +706,7 @@ var _ = Describe("NodeReadinessCheckReconciler", func() {
 	It("marks checks with duplicate condition types as not accepted", func() {
 		conditionType := "readiness.example.com/DuplicateCondition"
 		names := make([]string, 0, 2)
-		for _, driver := range []string{"first.csi.example.com", "second.csi.example.com"} {
+		for _, driver := range []string{firstDriver, secondDriver} {
 			check := &readinessv1alpha1.NodeReadinessCheck{
 				ObjectMeta: metav1.ObjectMeta{Name: uniq("accepted-conflict-check")},
 				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
@@ -773,6 +775,119 @@ var _ = Describe("NodeReadinessCheckReconciler finalizer", func() {
 		err = k8sClient.Get(ctx, req.NamespacedName, check)
 		Expect(client.IgnoreNotFound(err)).NotTo(HaveOccurred())
 		Expect(err).To(HaveOccurred(), "check must be gone once the finalizer is removed")
+	})
+
+	It("leaves the condition in place when another live check declares the same conditionType", func() {
+		nodeName := uniq("takeover-node")
+		createNode(nodeName)
+		conditionType := "readiness.example.com/Takeover"
+		checks := make([]*readinessv1alpha1.NodeReadinessCheck, 0, 2)
+		cr := &NodeReadinessCheckReconciler{Client: k8sClient}
+		for _, driver := range []string{firstDriver, secondDriver} {
+			check := &readinessv1alpha1.NodeReadinessCheck{
+				ObjectMeta: metav1.ObjectMeta{Name: uniq("takeover-check")},
+				Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+					ConditionType: conditionType,
+					CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: driver},
+					NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+				},
+			}
+			Expect(k8sClient.Create(ctx, check)).To(Succeed())
+			_, err := cr.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: check.Name}})
+			Expect(err).NotTo(HaveOccurred())
+			checks = append(checks, check)
+		}
+
+		reconcileNode(&NodeReconciler{Client: k8sClient}, nodeName)
+		before := getNodeCondition(nodeName, conditionType)
+		Expect(before).NotTo(BeNil())
+		Expect(before.Reason).To(Equal(readinessv1alpha1.ReasonConditionTypeConflict))
+
+		By("deleting one of the two conflicting checks")
+		req := reconcile.Request{NamespacedName: types.NamespacedName{Name: checks[0].Name}}
+		Expect(k8sClient.Delete(ctx, checks[0])).To(Succeed())
+		_, err := cr.Reconcile(ctx, req)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, req.NamespacedName, &readinessv1alpha1.NodeReadinessCheck{}))).To(BeTrue())
+
+		By("the surviving check takes the condition over without a flicker")
+		after := getNodeCondition(nodeName, conditionType)
+		Expect(after).NotTo(BeNil(), "condition must not be removed while another live check owns its type")
+		Expect(after.LastTransitionTime).To(Equal(before.LastTransitionTime))
+
+		reconcileNode(&NodeReconciler{Client: k8sClient}, nodeName)
+		final := getNodeCondition(nodeName, conditionType)
+		Expect(final).NotTo(BeNil())
+		Expect(final.Reason).NotTo(Equal(readinessv1alpha1.ReasonConditionTypeConflict))
+		Expect(final.Status).To(Equal(corev1.ConditionFalse))
+		Expect(final.LastTransitionTime).To(Equal(before.LastTransitionTime), "False -> False must keep lastTransitionTime")
+
+		Expect(k8sClient.Delete(ctx, checks[1])).To(Succeed())
+		_, err = cr.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: checks[1].Name}})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(getNodeCondition(nodeName, conditionType)).To(BeNil(), "last owner's deletion must clean the condition up")
+	})
+
+	It("does not recreate a condition for a deleting check the cache has not caught up with", func() {
+		nodeName := uniq("stale-cache-node")
+		createNode(nodeName)
+		check := &readinessv1alpha1.NodeReadinessCheck{
+			ObjectMeta: metav1.ObjectMeta{Name: uniq("stale-cache-check")},
+			Spec: readinessv1alpha1.NodeReadinessCheckSpec{
+				ConditionType: testCondCSI,
+				CSIDriver:     &readinessv1alpha1.CSIDriverCheck{Name: ebsDriver},
+				NodeSelector:  &metav1.LabelSelector{MatchLabels: map[string]string{testNodeLabel: nodeName}},
+			},
+		}
+		Expect(k8sClient.Create(ctx, check)).To(Succeed())
+		cr := &NodeReadinessCheckReconciler{Client: k8sClient}
+		req := reconcile.Request{NamespacedName: types.NamespacedName{Name: check.Name}}
+		_, err := cr.Reconcile(ctx, req)
+		Expect(err).NotTo(HaveOccurred())
+
+		reconcileNode(&NodeReconciler{Client: k8sClient}, nodeName)
+		Expect(getNodeCondition(nodeName, testCondCSI)).NotTo(BeNil())
+
+		By("marking the check deleted and simulating its finalizer having already cleaned the node")
+		Expect(k8sClient.Delete(ctx, check)).To(Succeed()) // finalizer keeps the object, deletionTimestamp set
+		node := &corev1.Node{}
+		Expect(k8sClient.Get(ctx, types.NamespacedName{Name: nodeName}, node)).To(Succeed())
+		kept := make([]corev1.NodeCondition, 0, len(node.Status.Conditions))
+		for _, c := range node.Status.Conditions {
+			if c.Type != corev1.NodeConditionType(testCondCSI) {
+				kept = append(kept, c)
+			}
+		}
+		node.Status.Conditions = kept
+		Expect(k8sClient.Status().Update(ctx, node)).To(Succeed())
+
+		By("a reconciler whose cache sees the deletion skips the check outright")
+		reconcileNode(&NodeReconciler{Client: k8sClient}, nodeName)
+		Expect(getNodeCondition(nodeName, testCondCSI)).To(BeNil())
+
+		By("a reconciler with a stale cache view must not recreate the condition either")
+		watchClient, err := client.NewWithWatch(cfg, client.Options{Scheme: scheme.Scheme})
+		Expect(err).NotTo(HaveOccurred())
+		staleClient := interceptor.NewClient(watchClient, interceptor.Funcs{
+			List: func(ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
+				if err := c.List(ctx, list, opts...); err != nil {
+					return err
+				}
+				if checks, ok := list.(*readinessv1alpha1.NodeReadinessCheckList); ok {
+					for i := range checks.Items {
+						checks.Items[i].DeletionTimestamp = nil // the cache has not seen the delete yet
+					}
+				}
+				return nil
+			},
+		})
+		reconcileNode(&NodeReconciler{Client: staleClient, APIReader: k8sClient}, nodeName)
+		Expect(getNodeCondition(nodeName, testCondCSI)).To(BeNil(), "stale cache must not resurrect a condition the finalizer cleaned up")
+
+		By("letting the finalizer finish")
+		_, err = cr.Reconcile(ctx, req)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, req.NamespacedName, &readinessv1alpha1.NodeReadinessCheck{}))).To(BeTrue())
 	})
 })
 
