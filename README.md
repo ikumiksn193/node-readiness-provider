@@ -17,14 +17,29 @@ network are up. It does not wait for the CSI drivers, monitoring agents or
 security daemons your workloads need, so the scheduler fills the node during a
 window where those are still starting.
 
-Both halves of that race were reproduced on kind with the upstream Secrets
+This hits whenever a workload depends on something node-local that `Ready`
+does not cover:
+
+- **CSI volume mounts** — pods land before the driver (EBS, EFS, secrets-store,
+  …) registers with the kubelet and fail with `FailedMount`. Autoscaler
+  scale-outs (Karpenter, Cluster Autoscaler) hit this on every fresh node.
+- **Security / monitoring agents** — application pods start and run before the
+  agent DaemonSet is Ready, leaving a window with no audit or observability
+  coverage.
+- **Node-local networking** — DNS caches, service-mesh node agents or CNI
+  add-ons that must answer before application traffic starts.
+- **Device prerequisites** — GPU or other device-plugin DaemonSets that must
+  advertise resources before the pods that consume them arrive.
+
+Both halves of the race were reproduced on kind with the upstream Secrets
 Store CSI driver and a 20-second-startup node agent, then re-run with this
 controller holding a startup taint until the dependency was actually there
-(`hack/demo/ab/`, real timestamps):
+(`hack/demo/ab/`, real timestamps — the replays below play the recorded
+`kubectl get -w` output):
 
-![CSI race, before and after](docs/images/ab-csi-timeline.svg)
+![Replay: CSI race, before and after](docs/images/ab-csi-replay.svg)
 
-![Agent race, before and after](docs/images/ab-ds-timeline.svg)
+![Replay: agent race, before and after](docs/images/ab-ds-replay.svg)
 
 | | before (no gate) | after (startup taint + this controller) |
 | --- | --- | --- |
@@ -32,8 +47,8 @@ controller holding a startup taint until the dependency was actually there
 | `FailedMount` "driver … not found in the list of registered CSI drivers" | 40–50 events on 10/10 pods | 0 |
 | application pods running before the node agent was Ready | 10/10, 227 pod-seconds unobserved | 0/10, 0 |
 
-Animated replays of the same runs: [CSI](docs/images/ab-csi-replay.svg) ·
-[node agent](docs/images/ab-ds-replay.svg).
+Static timelines of the same runs: [CSI](docs/images/ab-csi-timeline.svg) ·
+[node agent](docs/images/ab-ds-timeline.svg).
 
 The usual answer is a *startup taint* (`--register-with-taints`, Karpenter
 `startupTaints`) that somebody removes later. Today that "somebody" is either a
